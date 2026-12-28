@@ -7,12 +7,17 @@ import '../js/niveau1.js';
 import '../js/niveau2.js';
 import '../js/niveau3.js';
 import '../js/niveau4.js';
+import '../js/niveau5.js';
+import '../js/niveau6.js';
+import '../js/niveau7.js';
+import '../js/niveau8.js';
+import '../essais/nage.js'; // zone d'essai : parties essai-
 import '../js/moteur.js';
 const { MOTEUR: M, NIVEAUX } = globalThis, T = M.T, DT = 1 / 120;
 for (const n of NIVEAUX) n.lucioles.length = 0; // inutiles ici
 const demande = process.argv[2];
 // Le préfixe d'une partie (n2-, n3-…) donne son niveau
-const numero = Number(demande?.match(/^n(\d)-/)?.[1] ?? 1);
+const numero = demande?.startsWith('essai-') ? NIVEAUX.findIndex((n) => n.essai) + 1 : Number(demande?.match(/^n(\d)-/)?.[1] ?? 1);
 M.charger(NIVEAUX[numero - 1]);
 
 function cloner(e) {
@@ -35,12 +40,12 @@ function atteindre(depart, but, { faisceau = 500, tours = 140, verrou, arrivee }
       let perdu = false;
       const dire = (n) => { if (n === 'chute' || n === 'blesse') perdu = true; };
       for (let i = 0; i < 15 && !perdu; i++) {
-        M.avancer(f, { dir: a.dir, saut: a.s === 'appui' || a.s === 'tenu', appui: a.s === 'appui' && i === 0, bas: a.s === 'pique' && i === 0, hou: a.s === 'hou' && i === 0 }, DT, dire);
+        M.avancer(f, { dir: a.dir, saut: a.s === 'appui' || a.s === 'tenu', appui: a.s === 'appui' && i === 0, bas: a.s === 'pique' && i === 0, basTenu: a.s === 'pique', hou: a.s === 'hou' && i === 0 }, DT, dire);
         if (verrou) verrou(f);
         if (!perdu && (arrivee ? arrivee(f) : f.auSol && dist(f) < 1.2)) return f;
       }
       if (perdu) continue;
-      const cle = [f.x / 16 | 0, f.y / 16 | 0, f.vy / 120 | 0, f.ailes, f.auSol, f.pique, f.cloche, f.perces.join(''), f.cristaux.map((v) => (v > 1 ? 1 : 0)).join('')].join();
+      const cle = [f.x / 16 | 0, f.y / 16 | 0, f.vy / 120 | 0, f.ailes, f.auSol, f.pique, f.elan > 0, f.bond > 0, f.bulle, f.phase, f.eclats.join(''), f.echos.map((v) => (v > 0 ? 1 : 0)).join(''), f.portes.map((v) => (v > 0 ? 1 : 0)).join(''), f.fuite.map((v) => (v > 1 ? 1 : 0)).join(''), f.cloche, f.perces.join(''), f.cristaux.map((v) => (v > 1 ? 1 : 0)).join('')].join();
       if (!vus.has(cle)) vus.set(cle, f);
     }
     // On garde les plus proches, plus un échantillon varié pour les détours
@@ -56,7 +61,20 @@ function atteindre(depart, but, { faisceau = 500, tours = 140, verrou, arrivee }
 let echecs = 0;
 const verifier = (nom, ok) => { console.log((ok ? 'ok     ' : 'ECHEC  ') + nom); if (!ok) echecs++; return ok; };
 
-const etapes = numero === 3 ? [
+const etapes = NIVEAUX[numero - 1].essai ? [
+  ['rive du bassin', 10.5, 0], ['sortie du bassin', 25.5, 0], ['corniche haute', 45.5, 5], ['bord du vide', 53, 5],
+  ['après les gouttes', 89.5, 13], ['bord des méduses', 97, 13], ['île finale', 132, 17],
+] : numero === 7 ? [
+  ['corniche du puits', 16, -6], ['seconde corniche', 20, -12], ['fond du puits', 25.5, -20], ['page 8', 31, -20], ['première lanterne vivante', 50, -20], ['première coquille', 60, -22],
+  ['grande caverne', 93.6, -30], ['trois coquilles', 124, -30], ['gouffre', 128, -31], ['fond du gouffre', 150, -42], ['boyau', 165.2, -42], ['dernière coquille', 188.6, -42],
+] : numero === 6 ? [
+  ['bord du rivage', 11, 0], ['îlot bas', 21.5, 5], ['îlot haut', 34, 11], ['grande île', 45, 8], ['bord de la rivière', 59, 8], ['courant porteur', 92.6, 13],
+  ['courant renversé', 124.6, 13], ['bord des bulles', 132, 13], ['bulle montante', 142.4, 24], ['de bulle en bulle', 182.6, 30], ['bord du grand bond', 191, 30],
+  ['grand bond', 208.6, 45], ['dernière île', 233, 34], ['corbeau', 240.5, 34],
+] : numero === 5 ? [
+  ['rivage', 12.5, 0], ['premier bassin', 28.5, 0], ['sous le rocher', 61, 0], ['page 7', 66, 0], ['corniche', 85.5, 5], ['bord de la marée', 95, 5],
+  ['bassin à marée', 109.5, 9.5], ['bord des gouttes', 119, 9.5], ['gouttes', 154.5, 15], ['bord du récif', 162, 15], ['récif', 200.5, 19], ['corbeau', 208.5, 19],
+] : numero === 3 ? [
   ['lac gelé', 20.5, 0], ['après les ronces', 38.5, 0], ['page 5', 51.5, 3], ['pont de cristal', 72.3, 7],
   ['stalactites', 91, 7], ['seconde salle', 97.3, 7], ['chauves-souris', 109, 7], ['trappe de glace', 111.5, -2],
   ['pont souterrain', 135.4, -2], ['montée au vent', 151.6, 12], ['bord du ravin', 165, 12], ['traversée finale', 200, 21], ['corbeau', 214.5, 21],
@@ -225,6 +243,130 @@ Object.assign(parties, {
       const ok = hulule ? e.vaincu : !e.vaincu && e.boss.pv === 2;
       verifier(`${nom} (${e.t.toFixed(0)} s, blessures ${J.blesse || 0}, évanouissements ${J.evanoui || 0})`, ok);
     }
+  },
+});
+
+Object.assign(parties, {
+  'n7-puits': () => suivre(M.creer(), 'corniche du puits', 'page 8'),
+  'n7-nuit': () => suivre(pose(31, -20, 8), 'première lanterne vivante', 'première coquille'),
+  'n7-caverne': () => suivre(pose(60, -22, 8), 'grande caverne', 'grande caverne'),
+  'n7-coquilles': () => suivre(pose(93.6, -30, 8), 'trois coquilles', 'gouffre'),
+  'n7-gouffre': () => suivre(pose(128, -31, 8), 'fond du gouffre', 'boyau'),
+  'n7-boyau': () => suivre(pose(165.2, -42, 8), 'dernière coquille', 'dernière coquille'),
+  'n7-fin'() { // la baleine se réveille quelle que soit la hauteur, sans se poser ni hululer
+    for (const h of [-23, -30, -36, -41.9]) {
+      const e = Object.assign(pose(200, h, 8), { auSol: false });
+      for (let i = 0; i < 120 * 6 && !e.fini; i++) M.avancer(e, { dir: 1, saut: e.y > -h * T, appui: false }, DT, () => {});
+      verifier(`la baleine se réveille à la hauteur ${h}`, e.fini);
+    }
+  },
+  'n7-nage'() { // remonter juste après avoir plongé ne catapulte plus Plumo
+    const e = Object.assign(pose(75, -20, 8), { auSol: false, invincible: 99 }); let vite = 0;
+    for (let i = 0; i < 240; i++) { M.avancer(e, { dir: 0, bas: i === 1, basTenu: i < 60, appui: i === 61, saut: i > 60 }, DT, () => {}); vite = Math.min(vite, e.vy); }
+    verifier(`montée douce (${Math.round(-vite)} px/s au plus)`, vite < -200 && vite > -300);
+  },
+  'n7-plume1': () => plumeRetour(0, [66, -30], [58.6, -29], [70, -30]),
+  'n7-plume2': () => plumeRetour(1, [138, -31], [150, -21], [150, -35]),
+  'n7-plume3': () => plumeRetour(2, [190, -42], [193, -22], [200, -42]),
+  'n7-verrou': () => bloque('coquille infranchissable sans hululer', pose(52, -20, 4), { x: 60, h: -22 }, 45, (f) => { f.lecon = 4; }),
+  // Rester devant un poisson-lanterne blesse ; hululer d'abord protège
+  'n7-lanterne'() {
+    for (const [nom, hou, attendu] of [['il attaque qui s’approche', false, true], ['un hululement l’effraie', true, false]]) {
+      const e = pose(38, -20, 8); Object.assign(e, { y: 17 * T, auSol: false }); let blesse = false;
+      for (let i = 0; i < 120 * 3.5; i++) M.avancer(e, { dir: 1, saut: e.y > 17.2 * T, appui: false, hou: hou && i === 5 }, DT, (n) => { if (n === 'blesse') blesse = true; });
+      verifier(nom, blesse === attendu);
+    }
+  },
+});
+const phase8 = (x, h, phase, plus = {}) => Object.assign(pose(x, h, 8), { phase }, plus);
+Object.assign(parties, {
+  'n8-dos'() { // tout le premier acte, sans une blessure
+    let e = atteindre(M.creer(), { x: 23, h: 4 }); verifier('monter sur son dos', !!e);
+    M.N.baleine.eclats.forEach((x, i) => {
+      e = e && atteindre(e, { x, h: 7 }, { faisceau: 300, arrivee: (f) => f.eclats[i] <= 0 }); verifier(`éclat ${i + 1}`, !!e);
+    });
+    verifier('avalé', e?.phase === 1 && e.y > 40 * T);
+  },
+  'n8-ventre'() {
+    let e = atteindre(phase8(102.5, -47, 1), { x: 113, h: -47 }); verifier('première côte', !!e);
+    e = e && atteindre(e, { x: 127, h: -44.5 }); verifier('seconde côte', !!e);
+    e = e && atteindre(e, { x: 138, h: -48 }, { arrivee: (f) => f.phase === 2 }); verifier('la lune', !!e);
+  },
+  'n8-echos'() {
+    let e = phase8(141.5, -60, 2);
+    for (const [i, x, h] of [[1, 145, -57], [0, 131, -57], [2, 138, -42]]) { e = e && atteindre(e, { x, h }, { tours: 200, arrivee: (f) => f.phase === 3 || f.echos[i] > 0 }); verifier(`écho ${i + 1}`, !!e); }
+    verifier('les trois chantent ensemble', e?.phase === 3);
+  },
+  'n8-geyser'() {
+    const e = atteindre(phase8(141.5, -60, 3, { portes: [Infinity] }), { x: 156, h: 60 }, { tours: 260, faisceau: 300, arrivee: (f) => f.vaincu }); verifier('le geyser, sans une blessure', !!e);
+    const f = e && atteindre(e, { x: 224, h: 58 }, { tours: 260, faisceau: 300, arrivee: (g) => g.fini }); verifier('le niveau se termine', !!f);
+  },
+  'n8-plume1': () => verifier('plume 1', !!atteindre(M.creer(), { x: 36, h: -11 }, { arrivee: (f) => f.plumes[0] })),
+  'n8-plume2'() { const a = atteindre(phase8(113, -47, 1), { x: 124.8, h: -59 }, { arrivee: (f) => f.plumes[1] }); verifier('plume 2', !!a); verifier('retour depuis la plume 2', !!a && !!atteindre(a, { x: 127, h: -44.5 })); },
+  'n8-plume3': () => verifier('plume 3', !!atteindre(phase8(165, 60, 4, { vol: true, vaincu: true, auSol: false }), { x: 188, h: 75 }, { arrivee: (f) => f.plumes[2] })),
+  'n8-verrou'() { M.N.hic = null; bloque('seconde côte infranchissable sans le hoquet', phase8(113, -47, 1), { x: 127, h: -44.5 }, 60); },
+  // Trois cœurs perdus dans le geyser : on repart de la dernière lanterne, et le geyser jaillit toujours
+  'n8-rechute'() {
+    const e = phase8(156, 0, 3, { portes: [Infinity], lanterne: 3, coeurs: 1, auSol: false }); let evanoui = false;
+    for (let i = 0; i < 120 * 60 && !evanoui; i++) { e.y = Math.max(e.y, -29 * T); M.avancer(e, { dir: 0, saut: false, appui: false }, DT, (n) => { if (n === 'evanoui') evanoui = true; }); }
+    verifier('évanoui, puis de retour près de la lune', evanoui && e.y === 60 * T && e.phase === 3 && e.portes[0] > 0);
+  },
+});
+function plumeRetour(i, de, but, retour) {
+  const a = atteindre(pose(...de, 8), { x: but[0], h: but[1] }, { arrivee: (f) => f.plumes[i] });
+  verifier(`plume ${i + 1}`, !!a); verifier(`retour depuis la plume ${i + 1}`, !!a && !!atteindre(a, { x: retour[0], h: retour[1] }));
+}
+Object.assign(parties, {
+  'n6-iles': () => suivre(M.creer(), 'bord du rivage', 'bord de la rivière'),
+  'n6-riviere': () => suivre(pose(59, 8, 7), 'courant porteur', 'courant porteur'),
+  'n6-tunnel': () => suivre(pose(97, 13, 7), 'courant renversé', 'bord des bulles'),
+  // Un joueur simple entre dans la bulle, attend d'être en haut, puis saute : la recherche, elle, fonce droit contre la falaise
+  'n6-bulle'() {
+    const a = atteindre(pose(132, 13, 7), { x: 136.5, h: 14 }, { arrivee: (f) => f.bulle >= 0 });
+    verifier('entrée dans la bulle', !!a);
+    let blesse = false;
+    for (let i = 0; a && i < 120 * 12 && !(a.auSol && a.x > 141 * T); i++) {
+      const sort = a.bulle >= 0 && -a.y / T > 23.5, libre = a.bulle < 0;
+      M.avancer(a, { dir: sort || libre ? 1 : 0, saut: sort || libre, appui: sort }, DT, (n) => { if (n === 'blesse' || n === 'chute') blesse = true; });
+    }
+    verifier('bulle montante', !!a && !blesse && a.auSol && a.y === -24 * T);
+  },
+  'n6-bulles': () => suivre(pose(145, 24, 7), 'de bulle en bulle', 'bord du grand bond'),
+  'n6-fin'() { verifier('le niveau se termine', !!suivre(pose(191, 30, 7), 'grand bond', 'corbeau')?.fini); },
+  'n6-plumes'() {
+    for (const [i, x, h, bx, bh, rx, rh] of [[0, 34, 11, 34.5, 20, 45, 8], [1, 92.6, 13, 76, 12.5, 92.6, 13], [2, 132, 13, 136.5, 30, 142.4, 24]]) {
+      const a = atteindre(pose(x, h, 7), { x: bx, h: bh }, { arrivee: (f) => f.plumes[i] });
+      verifier(`plume ${i + 1}`, !!a); verifier(`retour depuis la plume ${i + 1}`, !!a && !!atteindre(a, { x: rx, h: rh }));
+    }
+  },
+  'n6-verrou-poids'() { M.N.apesanteur = []; bloque('îlot haut infranchissable avec tout son poids', pose(22, 5, 7), { x: 34, h: 11 }, 60); },
+  'n6-verrou-courant'() { M.N.hic = null; bloque('tunnel infranchissable sans le hoquet', pose(97, 13, 7), { x: 124.6, h: 13 }, 80); },
+  'n6-verrou-bulles'() { M.bulles.length = 0; bloque('falaise infranchissable sans bulle', pose(132, 13, 7), { x: 142.4, h: 24 }, 60); },
+  'n6-verrou-bond': () => bloque('dernier îlot infranchissable sans le bond', pose(191, 30, 6), { x: 208.6, h: 45 }, 80, (f) => { f.lecon = 6; }),
+});
+Object.assign(parties, {
+  'n5-debut': () => suivre(M.creer(), 'rivage', 'page 7'),
+  'n5-bond': () => suivre(pose(66, 0, 7), 'corniche', 'bord de la marée'),
+  'n5-maree': () => suivre(pose(95, 5, 7), 'bassin à marée', 'bord des gouttes'),
+  'n5-gouttes': () => suivre(pose(119, 9.5, 7), 'gouttes', 'bord du récif'),
+  'n5-fin'() { verifier('le niveau se termine', !!suivre(pose(162, 15, 7), 'récif', 'corbeau')?.fini); },
+  'n5-plumes'() {
+    for (const [i, x, h, bx, bh, rx, rh] of [[0, 52, -5, 58.4, -8, 61, 0], [1, 71, 0, 76, 6, 85.5, 5], [2, 162, 15, 184.4, 7, 200.5, 19]]) {
+      const a = atteindre(pose(x, h, 7), { x: bx, h: bh }, { arrivee: (f) => f.plumes[i] });
+      verifier(`plume ${i + 1}`, !!a); verifier(`retour depuis la plume ${i + 1}`, !!a && !!atteindre(a, { x: rx, h: rh }));
+    }
+  },
+  'n5-verrou-bond': () => bloque('corniche infranchissable sans le bond', pose(71, 0, 6), { x: 85.5, h: 5 }, 60, (f) => { f.lecon = 6; }),
+  'n5-verrou-maree'() { M.N.hic = null; bloque('falaise infranchissable sans la marée', pose(95, 5, 7), { x: 109.5, h: 9.5 }, 60); },
+});
+Object.assign(parties, {
+  'essai-bassins': () => suivre(M.creer(), 'rive du bassin', 'bord du vide'),
+  'essai-gouttes': () => suivre(pose(53, 5, 5), 'après les gouttes', 'bord des méduses'),
+  'essai-meduses'() { verifier('la zone d’essai se termine', !!suivre(pose(97, 13, 5), 'île finale', 'île finale')?.fini); },
+  'essai-verrou': () => bloque('corniche infranchissable sans bond', pose(31, 0, 5), { x: 45.5, h: 5 }, 60, (f) => { f.elan = 0; }),
+  'essai-plumes'() {
+    for (const [i, x, h, bx, bh] of [[0, 31, 0, 38, -7], [1, 53, 5, 70, 16.5], [2, 97, 13, 112, 9.5]])
+      verifier(`plume ${i + 1}`, !!atteindre(pose(x, h, 5), { x: bx, h: bh }, { arrivee: (f) => f.plumes[i] }));
   },
 });
 

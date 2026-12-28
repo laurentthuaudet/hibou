@@ -37,12 +37,17 @@ button:focus-visible { outline: 3px solid var(--or); outline-offset: 3px; }
 #carte-autres:empty { display: none; }
 #carte-autres button { padding: 8px 16px; min-height: 42px; font-size: 17px; border-radius: 9px; background: none; box-shadow: inset 0 0 0 2px #7a4a2a66; }
 #carte-autres button:hover { box-shadow: inset 0 0 0 2px var(--terre); }
-.titre #carte-autres { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-#carte-autres:empty { display: none; }
-#carte-autres button { box-shadow: inset 0 0 0 2px #f6ead080; background: #0a1a2880; }
+.titre #carte-autres button { box-shadow: inset 0 0 0 2px #f6ead080; background: #0a1a2880; }
 .titre #carte-autres button:hover { box-shadow: inset 0 0 0 2px var(--papier); }
+.titre #carte-autres button:disabled { opacity: .65; cursor: default; box-shadow: inset 0 0 0 2px #f6ead040; }
+.volume #carte { display: flex; flex-direction: column; align-items: flex-start; }
+.volume #carte-autres { order: 1; flex-direction: column; align-self: stretch; margin: 0 0 12px; }
+.volume #carte-autres button { white-space: pre-line; text-align: left; line-height: 1.35; }
+.volume #carte-autres button::first-line { font-size: 19px; }
+.volume #carte-ok { order: 2; }
 .titre #carte { background: none; box-shadow: none; color: var(--papier); padding: 0; max-width: 460px; text-shadow: 0 1px 8px #0a1a28; }
 .titre #carte h1 { font-size: clamp(44px, 7vw, 76px); line-height: 1; margin-bottom: 18px; }
+.titre #carte .sous-titre { font-size: 24px; line-height: 1.2; color: var(--or); }
 .titre #carte .touches { color: #c9d6d2; }
 .titre #carte-ok { background: var(--or); color: var(--encre); text-shadow: none; font-size: 21px; }
 .titre #carte-ok:hover { background: #ffda80; }
@@ -56,6 +61,8 @@ button:focus-visible { outline: 3px solid var(--or); outline-offset: 3px; }
 #boss { position: fixed; left: 50%; top: 66px; transform: translateX(-50%); display: flex; gap: 14px; align-items: center; padding: 7px 18px; border-radius: 9px; background: #0b1016c0; font-size: 19px; white-space: nowrap; }
 #boss-pv { display: flex; gap: 6px; }
 #boss-pv i { width: 34px; height: 13px; border-radius: 4px; background: #f0b93a; }
+#boss-pv b { font-size: 24px; line-height: 1; color: #ffe08a; text-shadow: 0 0 10px #ffd766; }
+#boss-pv b.vide { color: #ffffff30; text-shadow: none; }
 #boss-pv i.vide { background: #ffffff26; }
 body.au-doigt #panneau { bottom: auto; top: 116px; font-size: 16px; }
 @media (max-width: 620px), (max-height: 480px) {
@@ -63,4 +70,13 @@ body.au-doigt #panneau { bottom: auto; top: 116px; font-size: 16px; }
   #coeurs { gap: 3px; } #coeurs i { width: 16px; height: 19px; } #boutons { gap: 5px; } #boutons button { font-size: 13px; padding: 6px 7px; }
   #carte { padding: 18px 22px; font-size: 16px; } #carte h1 { font-size: 25px; }
   .titre #carte h1 { font-size: 42px; margin-bottom: 10px; } #voile.titre { padding-left: 24px; }
+}
+@media (max-height: 480px) { /* téléphone en paysage : tout doit tenir sans défiler */
+  .volume #carte { max-width: none; }
+  .volume #carte h1 { font-size: 30px; margin-bottom: 4px; }
+  .volume #carte .sous-titre + p { display: none; }
+  .titre #carte .touches { display: none; }
+  #voile.titre { background: linear-gradient(90deg, #0a1a28e6 45%, #0a1a2800 78%); }
+  .titre #carte .sous-titre { font-size: 20px; margin-bottom: 8px; }
+  .volume #carte-autres { display: grid; grid-template-columns: 1fr 1fr; }
 }

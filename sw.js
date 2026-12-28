@@ -1,6 +1,6 @@
 /* Mode hors ligne : le réseau d'abord (le jeu est toujours à jour), la copie locale sinon. */
 'use strict';
-const CACHE = 'hibou-1';
+const CACHE = 'hibou-2';
 const PATIENCE = 3000; // au-delà, la copie locale prend le relais
 
 // Tout nouveau fichier du jeu doit figurer ici (vérifié par tests/hors-ligne.mjs).
@@ -13,6 +13,10 @@ const FILES = [
   'js/niveau2.js',
   'js/niveau3.js',
   'js/niveau4.js',
+  'js/niveau5.js',
+  'js/niveau6.js',
+  'js/niveau7.js',
+  'js/niveau8.js',
   'js/moteur.js',
   'js/son.js',
   'js/dessin.js',

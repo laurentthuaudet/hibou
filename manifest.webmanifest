@@ -1,7 +1,7 @@
 {
-  "name": "Le Premier Envol",
+  "name": "Les Nuits de Plumo",
   "short_name": "Plumo",
-  "description": "Aide Plumo, un jeune hibou, à apprendre à voler : jeu de plateforme en quatre niveaux.",
+  "description": "Aide Plumo, un jeune hibou, à apprendre à voler puis à nager parmi les étoiles : jeu de plateforme en deux volumes et huit niveaux.",
   "lang": "fr",
   "start_url": "./",
   "scope": "./",

@@ -7,13 +7,19 @@
     gravite: 1900, saut: 645, battement: 560, chuteMax: 720,
     chutePlanee: 90, montee: 310, champignon: 1010, rebond: 540, pique: 950, champignonPique: 1400,
     graviteVol: 1000, battementVol: 430,
-    accGlace: 520, rayonHou: 8.5, dureeCristal: 5, dureeFuite: 4.5, poseHou: 0.7,
+    accGlace: 520, rayonHou: 8.5, dureeCristal: 5, dureeFuite: 4.5, dureePorte: 4, poseHou: 0.7,
+    // Nage : l'élan pris en plongeant (dureeElan, en s) se rend en bond, d'autant plus fort qu'on est descendu (jusqu'à `fondBond` cases)
+    nage: 250, accNage: 1300, brasse: 330, nageHaut: 200, coule: 60, plongeon: 520, nageBas: 330,
+    monteeDouce: 280, // niveaux `nageDouce` : on monte comme on descend, sans à-coup ni bond
+    bondMin: 650, bondMax: 1000, fondBond: 3, dureeElan: 0.9, dureeBond: 0.45, vitesseBond: 380,
     coyote: 0.1, memoire: 0.12, coeurs: 3,
   };
 
+  let portes; // coquilles géantes, en rectangles
+  let bulles; // une entrée par bulle : [x, h, x final, h final, durée, décalage]
   let N, sols, branches, fragiles, pourris, cristaux, herse;
   const VIDE = { souffles: [], pourris: [], eclairs: [], ronces: [], vents: [], champignons: [], mobiles: [], fragiles: [], pages: [],
-    cristaux: [], stalactites: [], ventDoux: [0, 0, 0, 0], maitres: [] };
+    cristaux: [], stalactites: [], eaux: [], apesanteur: [], courants: [], bulles: [], portes: [], ventDoux: [0, 0, 0, 0], maitres: [] };
   function charger(niveau) {
     N = { ...VIDE, ...niveau };
     // Rectangles en pixels (y vers le bas)
@@ -24,8 +30,63 @@
     pourris = N.pourris.map(planche('pourri'));
     cristaux = N.cristaux.map(planche('cristal'));
     // La porte de l'arène, fermée pendant le combat
+    portes = N.portes.map(([x, bas, haut, aspect], i) => ({ aspect, x: x * T, w: T, y: -haut * T, h: (haut - bas) * T, genre: 'sol', i }));
+    bulles = N.bulles.flatMap(([a, b, c, d, duree, nb]) => Array.from({ length: nb }, (_, i) => [a, b, c, d, duree, (i * (duree + PAUSE_BULLE)) / nb]));
     herse = N.boss && { x: (N.boss.x0 - 1) * T, w: T, y: -(N.boss.h + 28) * T, h: 28 * T, genre: 'sol', aspect: 'pierre' };
     return N;
+  }
+
+  // Masses d'eau : [x0, x1, h bas, h haut] ; on nage dès que le milieu du corps y est
+  const dansEau = (x, y, t) => N.eaux.some(([a, b, bas, haut, , gain]) => x >= a * T && x < b * T && y < -bas * T && y > -(haut + (gain ? gain * maree(t) : 0)) * T);
+  // Le hoquet : temps écoulé depuis le dernier « hic » (négatif pendant la seconde d'alerte qui précède le suivant)
+  const ALERTE = 1;
+  function hoquet(t) {
+    if (!N.hic) return null;
+    const d = t - N.hic.premier; if (d < 0) return d > -ALERTE ? d : null;
+    const u = d % N.hic.periode; return u > N.hic.periode - ALERTE ? u - N.hic.periode : u;
+  }
+  // Marée, de 0 (basse) à 1 (haute) : elle monte d'un coup après le hic, reste, puis redescend
+  function maree(t) {
+    const u = hoquet(t); if (u === null || u < 0) return 0;
+    return u < 0.7 ? lisse(u / 0.7) : u < 3.6 ? 1 : u < 5.6 ? 1 - lisse((u - 3.6) / 2) : 0;
+  }
+
+  const PIQUANTS = ['herisson', 'meduse', 'oursin', 'baudroie']; // on ne peut pas leur sauter dessus
+  // Les courants poussent les nageurs ; certains s'inversent tant que la mer est haute
+  const pousse = (c, t) => (c[5] && maree(t) > 0.5 ? -c[4] : c[4]);
+  const courant = (x, y, t) => N.courants.reduce((s, c) => s + (x > c[0] * T && x < c[1] * T && y < -c[2] * T && y > -c[3] * T ? pousse(c, t) : 0), 0);
+  const poids = (x, y) => { const z = N.apesanteur.find(([a, b, bas, haut]) => x > a * T && x < b * T && y < -bas * T && y > -haut * T); return z ? z[4] : 1; };
+  // Bulle : elle suit son trajet, éclate au bout, puis renaît au départ. `tour` compte ses vies.
+  const PAUSE_BULLE = 0.4, RAYON_BULLE = 34, ALERTE_BULLE = 1.6; // elle prévient pendant ses dernières secondes
+  function bulle(i, t) {
+    const [a, b, c, d, duree, decalage] = bulles[i], s = t + decalage, cycle = duree + PAUSE_BULLE, k = (s % cycle) / duree;
+    return { x: (a + (c - a) * k) * T, y: -(b + (d - b) * k) * T, vive: k < 1, tour: Math.floor(s / cycle), k, alerte: Math.max(0, 1 - ((1 - k) * duree) / ALERTE_BULLE) }; // alerte : 0, puis monte à 1 à l'éclatement
+  }
+  // Poisson-lanterne : il guette, ouvre les yeux (alerte), fonce tout droit, puis revient. e.guet = temps depuis qu'il a vu Plumo.
+  const GUET = { portee: 4.2, alerte: 0.55, charge: 0.5, distance: 5, retour: 2, repos: 0.6 };
+  function place(e, i) {
+    const m = ennemi(i, e.t);
+    if (m.type !== 'baudroie') return m;
+    const g = e.guet[i], [ux, uy] = e.vise[i], c = GUET.alerte + GUET.charge;
+    const k = g <= GUET.alerte ? 0 : g < c ? lisse((g - GUET.alerte) / GUET.charge) : g < c + GUET.retour ? 1 - lisse((g - c) / GUET.retour) : 0;
+    m.x += ux * k * GUET.distance * T; m.y += uy * k * GUET.distance * T;
+    m.etat = g === 0 ? 'guet' : g <= GUET.alerte ? 'alerte' : g < c ? 'charge' : 'retour';
+    m.dir = m.etat === 'guet' ? (e.x > m.x ? 1 : -1) : ux < 0 ? -1 : 1;
+    return m;
+  }
+  function majGuet(e, dt, dire) {
+    N.ennemis.forEach((m, i) => {
+      if (m.type !== 'baudroie') return;
+      if (e.fuite[i] > 0) { e.guet[i] = 0; return; } // effrayé : il ferme les yeux
+      if (e.guet[i] > 0) { e.guet[i] += dt; if (e.guet[i] > GUET.alerte + GUET.charge + GUET.retour + GUET.repos) e.guet[i] = 0; return; }
+      const q = ennemi(i, e.t), dx = e.x - q.x, dy = e.y - q.y, d = Math.hypot(dx, dy);
+      if (e.nage && e.invincible <= 0 && d < GUET.portee * T) { e.guet[i] = dt; e.vise[i] = [dx / (d || 1), dy / (d || 1)]; dire('baudroie', { x: q.x, y: q.y }); }
+    });
+  }
+  function creverBulle(e, dire) {
+    if (e.bulle < 0) return;
+    const b = bulle(e.bulle, e.t); e.crevees[e.bulle] = b.tour; e.bulle = -1;
+    dire('pop', { x: e.x, y: e.y - 19 });
   }
 
   const triangle = (u) => { u = ((u % 2) + 2) % 2; return u < 1 ? u : 2 - u; };
@@ -38,12 +99,13 @@
   // Les ennemis suivent une ronde qui ne dépend que du temps.
   function ennemi(i, t) {
     const m = N.ennemis[i];
-    if (m.type === 'chauvesouris' || m.type === 'corneille') {
+    if (m.type === 'chauvesouris' || m.type === 'corneille' || m.type === 'meduse') {
       const a = t * m.v;
       return { type: m.type, x: (m.x + Math.sin(a) * m.ax) * T, y: -(m.h + Math.sin(2 * a) * m.ah) * T, dir: Math.cos(a) > 0 ? 1 : -1, w: 34, h: 24 };
     }
+    if (m.type === 'baudroie') return { type: m.type, x: m.x * T, y: (-m.h + Math.sin(t * 1.3 + m.x) * 0.15) * T, dir: 1, w: 50, h: 40 };
     const d = m.x1 - m.x0, u = (t * m.v) / d;
-    return { type: m.type, x: (m.x0 + d * triangle(u)) * T, y: -m.h * T, dir: u % 2 < 1 ? 1 : -1, w: 34, h: m.type === 'herisson' ? 26 : 22 };
+    return { type: m.type, x: (m.x0 + d * triangle(u)) * T, y: -m.h * T, dir: u % 2 < 1 ? 1 : -1, w: 34, h: m.type === 'herisson' || m.type === 'oursin' ? 26 : 22 };
   }
   // Foudre : le sol brille (alerte 0 à 1), puis l'éclair frappe un court instant.
   function eclair(i, t) {
@@ -125,6 +187,42 @@
     else { passer(b, 'vaincu'); e.vaincu = true; e.vol = true; dire('vaincu', { x: b.x, y: b.y - 40 }); }
   }
 
+  // ---------- La baleine ----------
+  // e.phase : 0 sur son dos (déloger les éclats), 1 dans son ventre (trouver la lune), 2 réveiller les trois échos,
+  // 3 le geyser, 4 guérie. C'est aussi le nombre d'étoiles rallumées, sauf 4.
+  const dansJet = (e) => { const B = N.baleine; return !!B && e.phase === 3 && e.x > B.jet[0] * T && e.x < (B.jet[1] + 1) * T && -e.y / T >= B.jet[2] - 1; };
+  function majBaleine(e, dt, hic, pique, dire) {
+    const B = N.baleine, [d0, d1, dh] = B.dos, dos = -dh * T;
+    if (e.phase === 0) {
+      const reste = e.eclats.filter((v) => v > 0).length;
+      if (hic) { // la secousse court sur son dos : d'un côté, de l'autre, puis des deux
+        const droite = { x: d1 * T, dir: -1 }, gauche = { x: d0 * T, dir: 1 };
+        e.vagues = reste === 1 ? [gauche, droite] : reste === 2 ? [gauche] : [droite];
+      }
+      e.vagues = e.vagues.map((v) => ({ x: v.x + v.dir * 390 * dt, dir: v.dir })).filter((v) => v.x > d0 * T - 5 && v.x < d1 * T + 5);
+      for (const v of e.vagues) if (Math.abs(v.x - e.x) < 32 && e.y > dos - 40 && e.y <= dos + 2) blesser(e, v.x, dire);
+      if (pique && e.auSol && e.y === dos) B.eclats.forEach((x, i) => {
+        if (e.eclats[i] <= 0 || Math.abs(e.x - x * T) > 46) return;
+        e.eclats[i]--; e.vy = -430; e.auSol = false; e.libre = true;
+        dire(e.eclats[i] ? 'eclatFendu' : 'eclat', { x: x * T, y: dos });
+      });
+      if (e.eclats.every((v) => v <= 0)) {
+        e.phase = 1; e.vagues = [];
+        dire('avalee');
+        reapparaitre(e, B.entree.x * T, -B.entree.h * T); e.surX = e.x; e.surY = e.y; e.coeurs = P.coeurs;
+      }
+    } else if (e.phase === 1) {
+      if (Math.hypot(e.x - B.lune.x * T, e.y - 19 + B.lune.h * T) < 100) { e.phase = 2; dire('lune'); }
+    } else if (e.phase === 2) {
+      e.echos = e.echos.map((v) => Math.max(0, v - dt));
+      if (e.hulule === 0) B.echos.forEach(([x, h], i) => {
+        if (Math.hypot(e.x - x * T, e.y - 19 + h * T) > B.portee * T) return;
+        e.echos[i] = B.tenue; dire('echo', { x: x * T, y: -h * T, n: e.echos.filter((v) => v > 0).length });
+      });
+      if (e.echos.every((v) => v > 0)) { e.phase = 3; e.portes = e.portes.map(() => Infinity); dire('peur'); }
+    } else if (e.phase === 3 && -e.y / T > B.jet[3]) { e.phase = 4; e.vaincu = true; e.vol = true; e.nage = false; e.libre = true; dire('vaincu', { x: e.x, y: e.y - 40 }); }
+  }
+
   function hauteurVide(xc) {
     const v = N.vide;
     if (xc <= v[0][0]) return v[0][1];
@@ -141,10 +239,12 @@
       t: 0, chrono: 0,
       x, y, vx: 0, vy: 0, dir: 1,
       auSol: true, support: null, coyote: 0, tampon: 0, ailes: 0, planeur: false, dansVent: false, libre: false, battu: 9,
+      nage: false, elan: 0, fond: 0, bond: 0, bulle: -1, crevees: bulles.map(() => -1),
       lecon: N.leconDepart, vol: false, pique: false, trouvee: false, cloche: false,
       perces: N.pourris.map(() => false),
-      hulule: 9, cristaux: N.cristaux.map(() => 0), fuite: N.ennemis.map(() => 0), stal: N.stalactites.map(() => 0),
+      hulule: 9, cristaux: N.cristaux.map(() => 0), fuite: N.ennemis.map(() => 0), guet: N.ennemis.map(() => 0), vise: N.ennemis.map(() => [0, 0]), portes: N.portes.map(() => 0), stal: N.stalactites.map(() => 0),
       vaincu: false,
+      phase: 0, eclats: N.baleine ? N.baleine.eclats.map(() => N.baleine.coups) : [], vagues: [], echos: N.baleine ? N.baleine.echos.map(() => 0) : [],
       boss: N.boss ? { pv: BOSS.pv, etat: 'attente', t: 0, x: (N.boss.x1 - 5) * T, y: -N.boss.h * T, dir: -1, cote: 1, ombre: false, plumes: [], charges: 0, lancees: 0, enchaine: false } : null,
       coeurs: P.coeurs, invincible: 0, sonne: 0,
       surX: x, surY: y, lanterne: -1,
@@ -159,7 +259,7 @@
   const fragileActive = (e, i) => e.casse[i] < DUREE_CASSE;
 
   function reapparaitre(e, x, y) {
-    Object.assign(e, { x, y, vx: 0, vy: 0, auSol: true, support: null, planeur: false, pique: false, invincible: 1.6, sonne: 0.25, tampon: 0, libre: false });
+    Object.assign(e, { x, y, vx: 0, vy: 0, auSol: true, support: null, planeur: false, pique: false, invincible: 1.6, sonne: 0.25, tampon: 0, libre: false, nage: false, elan: 0, bond: 0, bulle: -1 });
   }
   function perdreCoeur(e, dire) {
     e.coeurs--;
@@ -182,13 +282,14 @@
   }
   function blesser(e, depuisX, dire) {
     if (e.invincible > 0) return;
+    creverBulle(e, dire);
     dire('blesse');
     if (perdreCoeur(e, dire)) return;
     e.pique = false; e.invincible = 1.6; e.sonne = 0.28; e.auSol = false; e.libre = true;
     e.vx = (e.x < depuisX ? -1 : 1) * 260; e.vy = -360;
   }
 
-  // Avance d'un pas. entree = { dir: -1|0|1, saut: tenu, appui: vient d'être pressé, bas: piqué demandé, hou: hululement demandé }
+  // Avance d'un pas. entree = { dir: -1|0|1, saut: tenu, appui: vient d'être pressé, bas: piqué demandé, basTenu: tenu, hou: hululement demandé }
   function avancer(e, entree, dt, dire) {
     if (e.fini) return;
     const tAvant = e.t;
@@ -201,7 +302,8 @@
       e.hulule = 0; dire('hou');
       const r = P.rayonHou * T, pres = (x, y) => Math.hypot(x - e.x, y - e.y) < r;
       cristaux.forEach((s, i) => { if (pres(Math.max(s.x, Math.min(s.x + s.w, e.x)), s.y)) e.cristaux[i] = P.dureeCristal; });
-      N.ennemis.forEach((m, i) => { if ((m.type === 'chauvesouris' || m.type === 'corneille') && !e.morts[i]) { const q = ennemi(i, e.t); if (pres(q.x, q.y)) e.fuite[i] = P.dureeFuite; } });
+      N.ennemis.forEach((m, i) => { if ((m.type === 'chauvesouris' || m.type === 'corneille' || m.type === 'baudroie') && !e.morts[i]) { const q = ennemi(i, e.t); if (pres(q.x, q.y)) e.fuite[i] = P.dureeFuite; } });
+      portes.forEach((s, i) => { if (!s.aspect && pres(s.x + s.w / 2, Math.max(s.y, Math.min(s.y + s.h, e.y)))) { if (!e.portes[i]) dire('porte', { x: s.x + s.w / 2, y: s.y + s.h / 2 }); e.portes[i] = P.dureePorte; } });
       if (e.boss && e.boss.ombre && pres(e.boss.x, e.boss.y)) { e.boss.ombre = false; dire('dissipe', { x: e.boss.x, y: e.boss.y - 40 }); }
     }
     for (let i = 0; i < e.stal.length; i++) {
@@ -212,7 +314,11 @@
         if (e.stal[i] > REPOUSSE) e.stal[i] = 0;
       } else if (Math.abs(e.x - s.x) < 62 && e.y > s.haut && e.y <= s.sol + 1) { e.stal[i] = dt; dire('tremble', { x: s.x, y: s.haut }); }
     }
-    const murs = combat(e) ? [...sols, herse] : sols;
+    majGuet(e, dt, dire);
+    portes.forEach((s, i) => { // une coquille ne se referme jamais sur Plumo
+      if (e.portes[i] > 0) e.portes[i] = Math.max(e.x + P.largeur > s.x && e.x - P.largeur < s.x + s.w ? 0.05 : 0, e.portes[i] - dt);
+    });
+    const murs = combat(e) ? [...sols, herse] : portes.length ? [...sols, ...portes.filter((s) => !(e.portes[s.i] > 0))] : sols;
     for (let i = 0; i < e.casse.length; i++) if (e.casse[i] > 0) {
       const avant = e.casse[i];
       e.casse[i] += dt;
@@ -225,22 +331,57 @@
       e.x += mobile(e.support.i, e.t).x - mobile(e.support.i, tAvant).x;
     }
 
+    const hAvant = hoquet(tAvant), hApres = e.phase >= 3 ? null : hoquet(e.t); // la grande frayeur le guérit
+    const hic = hApres !== null && hApres >= 0 && (hAvant === null || hAvant < 0);
+    if (hApres !== null) {
+      if (hApres < 0 && !(hAvant < 0)) dire('grondement');
+      if (hic) dire('hic');
+    }
+
+    // --- Entrée et sortie de l'eau ---
+    e.elan = Math.max(0, e.elan - dt); e.bond = Math.max(0, e.bond - dt);
+    const nageait = e.nage;
+    const jet = dansJet(e);
+    e.nage = jet || dansEau(e.x, e.y - 19, e.t);
+    if (e.nage !== nageait) {
+      if (Math.abs(e.vy) > 160) dire('plouf', { x: e.x, y: e.y - 19, force: Math.abs(e.vy) });
+      if (!e.nage) { e.libre = true; e.elan = 0; }
+      else if (e.pique) { e.pique = false; e.elan = e.lecon >= 7 ? P.dureeElan : 0; e.fond = P.fondBond * T / 2; e.vy = P.plongeon; }
+    }
+    const surface = e.nage && !dansEau(e.x, e.y - 49, e.t);
+
     // --- Commandes ---
     const dir = e.sonne > 0 ? 0 : entree.dir;
     if (dir) e.dir = dir;
     const centre = -e.y / T + 0.4;
     // Les bourrasques poussent les ailes ouvertes
     const souffle = e.planeur ? N.souffles.reduce((s, [a, b, bas, haut, f]) => s + (e.x > a * T && e.x < b * T && centre > bas && centre < haut ? f : 0), 0) : 0;
-    const but = dir * (e.vol && !e.auSol ? P.vitesseVol : P.vitesse) * (e.pique ? 0.5 : 1) + souffle;
+    const but = e.nage ? dir * (e.bond > 0 ? P.vitesseBond : P.nage) : dir * (e.vol && !e.auSol ? P.vitesseVol : P.vitesse) * (e.pique ? 0.5 : 1) + souffle;
+    const flot = e.nage ? courant(e.x, e.y - 19, e.t) : 0;
     if (e.sonne <= 0) {
-      const a = (e.auSol ? (e.support && e.support.aspect === 'glace' ? P.accGlace : P.accSol) : P.accAir) * dt;
-      e.vx += Math.max(-a, Math.min(a, but - e.vx));
+      const a = (e.nage ? P.accNage : e.auSol ? (e.support && e.support.aspect === 'glace' ? P.accGlace : P.accSol) : P.accAir) * dt;
+      e.vx += Math.max(-a, Math.min(a, but + flot - e.vx));
     }
     e.tampon = entree.appui ? P.memoire : Math.max(0, e.tampon - dt);
-    if (e.auSol) { e.coyote = P.coyote; e.ailes = e.lecon >= 1 ? 1 : 0; } else e.coyote = Math.max(0, e.coyote - dt);
+    if (e.nage) { e.coyote = surface ? P.coyote : 0; e.ailes = e.lecon >= 1 ? 1 : 0; } // près de la surface, on saute comme depuis le sol
+    else if (e.auSol) { e.coyote = P.coyote; e.ailes = e.lecon >= 1 ? 1 : 0; } else e.coyote = Math.max(0, e.coyote - dt);
 
+    if (e.bulle >= 0) {
+      const b = bulle(e.bulle, e.t);
+      if (b.vive && Math.ceil(b.alerte * 4) > Math.ceil(bulle(e.bulle, tAvant).alerte * 4)) dire('bulleAlerte', { alerte: b.alerte });
+      if (e.tampon > 0) { creverBulle(e, dire); e.coyote = P.coyote; e.ailes = e.lecon >= 1 ? 1 : 0; } // on saute depuis la bulle
+      else if (!b.vive || e.crevees[e.bulle] === b.tour || entree.bas) { creverBulle(e, dire); e.vy = entree.bas ? 0 : -300; e.libre = true; e.ailes = e.lecon >= 1 ? 1 : 0; }
+    }
     if (e.tampon > 0 && e.sonne <= 0) {
-      if (e.coyote > 0) {
+      if (e.nage && N.nageDouce && !surface) {
+        e.auSol = false; e.tampon = 0; e.battu = 0; dire('brasse');
+      } else if (e.nage && e.elan > 0 && !N.nageDouce) {
+        e.vy = -(P.bondMin + (P.bondMax - P.bondMin) * Math.min(1, e.fond / (P.fondBond * T)));
+        e.bond = P.dureeBond; e.elan = 0; e.auSol = false; e.coyote = 0; e.tampon = 0; e.battu = 0; dire('bond');
+      } else if (e.nage && !surface) {
+        e.vy = Math.min(e.vy, -P.brasse); e.auSol = false; e.tampon = 0; e.battu = 0; dire('brasse');
+      } else if (e.coyote > 0) {
+        if (e.nage) e.bond = 0.12;
         e.vy = -P.saut; e.auSol = false; e.coyote = 0; e.tampon = 0; e.libre = false; dire('saut');
       } else if (e.vol) {
         e.pique = false; e.vy = Math.min(e.vy, -P.battementVol); e.tampon = 0; e.battu = 0; dire('battement');
@@ -249,7 +390,12 @@
       }
     }
 
-    if (entree.bas && !e.auSol && !e.pique && e.lecon >= 4 && e.sonne <= 0) { e.pique = true; dire('pique'); }
+    if (e.nage && entree.bas && e.lecon >= 4 && e.sonne <= 0) {
+      if (e.elan <= 0) e.fond = 0;
+      e.vy = Math.max(e.vy, P.plongeon); e.elan = e.lecon >= 7 ? P.dureeElan : 0; // le bond s'apprend à la leçon 7
+      e.bond = 0; dire('plongeon');
+    }
+    if (entree.bas && !e.nage && e.bulle < 0 && !e.auSol && !e.pique && e.lecon >= 4 && e.sonne <= 0) { e.pique = true; dire('pique'); }
 
     // --- Air ---
     const cx = e.x / T, ch = (-e.y + 19) / T;
@@ -257,8 +403,15 @@
     const [da, db, dbas, dhaut] = N.ventDoux;
     const porte = e.vol && cx > da && cx < db && ch > dbas && ch < dhaut;
     if (porte) e.pique = false;
-    e.planeur = !e.auSol && !e.pique && e.lecon >= 2 && entree.saut && e.sonne <= 0 && (e.vy >= 0 || e.dansVent);
-    if (porte) {
+    e.planeur = !e.nage && !e.auSol && !e.pique && e.lecon >= 2 && entree.saut && e.sonne <= 0 && (e.vy >= 0 || e.dansVent);
+    if (e.nage) {
+      const bas = entree.basTenu && e.lecon >= 4;
+      if (e.elan > 0 && e.vy > 0) { e.fond += e.vy * dt; if (bas && !e.auSol) e.elan = P.dureeElan; }
+      if (e.bond <= 0) {
+        const [cible, k] = bas ? [P.nageBas, 5] : entree.saut ? (N.nageDouce ? [-P.monteeDouce, 5] : [-P.nageHaut, 3.5]) : [P.coule, 2.5];
+        e.vy += (cible - e.vy) * Math.min(1, k * dt);
+      }
+    } else if (porte) {
       e.vy += (-P.montee - e.vy) * Math.min(1, 4 * dt);
     } else if (e.pique) {
       e.vy = P.pique;
@@ -269,11 +422,22 @@
     } else {
       let g = e.vol ? P.graviteVol : P.gravite;
       if (e.vy < 0 && !entree.saut && !e.libre && !e.vol) g *= 2.2; // saut court si on relâche
-      e.vy = Math.min(P.chuteMax, e.vy + g * dt);
+      const m = poids(e.x, e.y - 19);
+      e.vy = Math.min(P.chuteMax * (m < 1 ? 0.6 : 1), e.vy + g * m * dt);
+    }
+    if (e.bulle >= 0) {
+      const b = bulle(e.bulle, e.t), k = Math.min(1 / dt, 14);
+      e.vx = (b.x - e.x) * k; e.vy = (b.y + 19 - e.y) * k; e.planeur = false;
     }
 
     // --- Déplacement et collisions ---
     const dl = P.largeur / 2;
+    if (jet) { // le geyser emporte Plumo ; Saut accélère, bas freine
+      const cible = -330 - (entree.saut ? 70 : 0) + (entree.basTenu ? 110 : 0);
+      e.vy += (cible - e.vy) * Math.min(1, 5 * dt); e.bond = 0; e.elan = 0; e.auSol = false;
+      e.x = Math.max(N.baleine.jet[0] * T + 18, Math.min(N.baleine.jet[1] * T - 18, e.x));
+    }
+    if (e.phase === 4) e.x = Math.max(N.baleine.envol * T, e.x);
     e.x = Math.max(N.limites.x0 * T, Math.min(N.limites.x1 * T, e.x + e.vx * dt));
     for (const s of murs) {
       if (e.x + dl > s.x && e.x - dl < s.x + s.w && e.y > s.y + 0.01 && e.y - P.hauteur < s.y + s.h) {
@@ -319,6 +483,12 @@
     }
 
     // --- Rencontres ---
+    if (e.bulle >= 0 && e.auSol) creverBulle(e, dire);
+    else if (e.bulle < 0 && !e.nage && !e.auSol && e.sonne <= 0) for (let i = 0; i < bulles.length; i++) {
+      const b = bulle(i, e.t);
+      if (!b.vive || b.k > 0.94 || e.crevees[i] === b.tour || Math.hypot(b.x - e.x, b.y - e.y + 19) > RAYON_BULLE + 10) continue;
+      e.bulle = i; e.pique = false; e.coyote = 0; dire('bulle', { x: b.x, y: b.y }); break;
+    }
     const gauche = e.x - dl, droite = e.x + dl, haut = e.y - P.hauteur;
     for (const c of N.champignons) {
       if (e.vy >= 0 && !(etaitAuSol && e.vy > 0) && Math.abs(e.x - c.x * T) < 40 && e.y > -c.h * T - 26 && yAvant <= -c.h * T + 1) {
@@ -329,9 +499,9 @@
     }
     for (let i = 0; i < N.ennemis.length; i++) {
       if (e.morts[i] || e.fuite[i] > 0) continue;
-      const m = ennemi(i, e.t);
+      const m = place(e, i);
       if (droite < m.x - m.w / 2 || gauche > m.x + m.w / 2 || e.y < m.y - m.h || haut > m.y) continue;
-      if (m.type !== 'herisson' && e.vy > 0 && yAvant <= m.y - m.h * 0.35) {
+      if (!PIQUANTS.includes(m.type) && e.vy > 0 && yAvant <= m.y - m.h * 0.35) {
         e.morts[i] = true; e.pique = false; e.vy = -P.rebond; e.auSol = false; e.coyote = 0; e.libre = true;
         e.ailes = e.lecon >= 1 ? 1 : 0;
         dire('ecrase', { x: m.x, y: m.y, type: m.type });
@@ -350,6 +520,7 @@
       if (s.tombe && Math.abs(e.x - s.x) < 26 && s.pointe > haut && s.pointe - 58 < e.y) blesser(e, s.x, dire);
     }
     if (e.boss) { majBoss(e, dt, dire); contactBoss(e, yAvant, etaitPique, dire); }
+    if (N.baleine) majBaleine(e, dt, hic, etaitPique, dire);
     if (N.cloche) {
       const cy = -N.cloche.h * T;
       if (e.vy > 0 && yAvant <= cy + 1 && e.y >= cy && Math.abs(e.x - N.cloche.x * T) < 58) {
@@ -379,14 +550,15 @@
       if (e.lecon < g.lecon && e.x > g.x * T - 30 && e.y < -(g.h - 2) * T) { e.lecon = g.lecon; dire('lecon', { lecon: g.lecon, x: g.x * T, y: -g.h * T }); }
     }
     if (N.rencontreX && !e.vol && e.x > N.rencontreX * T) { e.vol = true; dire('rencontre'); }
-    if ((e.vol || N.finSansVol) && e.auSol && e.x > N.finX * T) { e.fini = true; dire('fin'); return; }
+    if ((e.vol || N.finSansVol) && (e.auSol || N.finEnNage) && e.x > N.finX * T) { e.fini = true; dire('fin'); return; }
     if (e.y > -hauteurVide(e.x / T) * T) chuter(e, dire);
   }
 
   globalThis.MOTEUR = {
     charger,
     get N() { return N; }, get sols() { return sols; }, get branches() { return branches; }, get fragiles() { return fragiles; }, get pourris() { return pourris; }, get cristaux() { return cristaux; }, get herse() { return herse; },
-    ventActif, stalactite, combat, BOSS,
+    ventActif, dansEau, hoquet, maree, bulle, pousse, place, dansJet, RAYON_BULLE, get portes() { return portes; },
+    get bulles() { return bulles; }, stalactite, combat, BOSS,
     eclair, P, T, mobile, ennemi, hauteurVide, creer, avancer, fragileActive, DUREE_CASSE, DUREE_RETOUR,
   };
 })();

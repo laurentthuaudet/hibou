@@ -34,6 +34,23 @@
   const sons = {
     saut: () => ton(300, 520, 0.14, { type: 'triangle', vol: 0.16 }),
     battement: () => { souffle(900, 0.2, 0.5); ton(380, 620, 0.13, { type: 'triangle', vol: 0.1 }); },
+    grondement: () => ton(48, 74, 0.95, { type: 'triangle', vol: 0.3 }),
+    hic: () => { ton(150, 430, 0.13, { vol: 0.3 }); ton(92, 60, 0.7, { vol: 0.32, quand: ctx.currentTime + 0.12 }); souffle(240, 0.8, 0.5); },
+    eclatFendu: () => { ton(1400, 900, 0.12, { vol: 0.14 }); ton(140, 70, 0.15, { vol: 0.3 }); },
+    eclat: () => melodie([659, 988, 1319], 0.07, { vol: 0.16 }),
+    avalee: () => { souffle(1400, 1, 1); ton(300, 60, 0.9, { vol: 0.25 }); },
+    lune: () => melodie([330, 494, 659, 988], 0.16, { vol: 0.16 }),
+    echo: () => { ton(523, 523, 1.2, { vol: 0.16 }); ton(784, 784, 1.2, { vol: 0.1, quand: ctx.currentTime + 0.1 }); },
+    peur: () => { for (const [f, v] of [[210, 0.3], [315, 0.2], [420, 0.16]]) ton(f, f * 0.7, 1.8, { vol: v }); souffle(300, 1, 1); },
+    baudroie: () => { ton(140, 95, 0.35, { type: 'sawtooth', vol: 0.12 }); ton(1200, 700, 0.12, { vol: 0.08 }); },
+    porte: () => { ton(90, 150, 0.5, { type: 'triangle', vol: 0.28 }); souffle(320, 0.5, 0.5); },
+    bulle: () => ton(260, 520, 0.22, { vol: 0.2 }),
+    bulleAlerte: () => ton(980, 1040, 0.08, { type: 'triangle', vol: 0.16 }),
+    pop: () => { ton(620, 1300, 0.07, { vol: 0.2 }); souffle(2600, 0.07, 0.3); },
+    brasse: () => { souffle(500, 0.22, 0.35); ton(240, 360, 0.16, { vol: 0.1 }); },
+    plongeon: () => { souffle(420, 0.3, 0.45); ton(360, 150, 0.25, { vol: 0.12 }); },
+    bond: () => { souffle(700, 0.35, 0.6); ton(180, 760, 0.35, { type: 'triangle', vol: 0.2 }); },
+    plouf: () => { souffle(1100, 0.3, 0.6); ton(220, 90, 0.18, { vol: 0.16 }); },
     pose: () => souffle(300, 0.09, 0.3),
     luciole: () => {
       serie = ctx.currentTime - derniere < 0.8 ? Math.min(serie + 1, 9) : 0; derniere = ctx.currentTime;
@@ -77,18 +94,19 @@
   const NUIT = [110, 130.8, 146.8, 164.8, 196, 220, 261.6, 293.7, 329.6, 392, 440];
   const JOUR = [130.8, 146.8, 164.8, 196, 220, 261.6, 293.7, 329.6, 392, 440, 523.3];
   const COMBAT = [73.4, 87.3, 98, 110, 116.5, 146.8, 174.6, 196, 220, 233, 293.7];
-  function jouerMusique(vole, combat) {
+  const OCEAN = [87.3, 110, 130.8, 164.8, 196, 220, 246.9, 261.6, 329.6, 392, 493.9];
+  function jouerMusique(vole, combat, ocean) {
     if (!ctx || coupe || ctx.state !== 'running') return;
     if (prochaine < ctx.currentTime - 0.5) prochaine = ctx.currentTime + 0.05;
     while (prochaine < ctx.currentTime + 0.15) {
-      const g = combat ? COMBAT : vole ? JOUR : NUIT;
+      const g = combat ? COMBAT : vole ? JOUR : ocean ? OCEAN : NUIT;
       if (combat && pas % 2 === 0) ton(g[[0, 0, 3, 1][(pas >> 3) % 4]], g[0], 0.16, { vol: 0.5, type: 'triangle', quand: prochaine, vers: musique });
       if (pas % 8 === 0) ton(g[[0, 3, 1, 4][(pas / 8) % 4]], g[[0, 3, 1, 4][(pas / 8) % 4]], 3, { vol: 0.4, type: 'triangle', quand: prochaine, vers: musique });
       if (pas % 2 === 0 ? Math.random() < 0.8 : Math.random() < (vole ? 0.55 : 0.2)) {
         note = Math.max(3, Math.min(10, note + Math.round(Math.random() * 4 - 2)));
         ton(g[note] * 2, g[note] * 2, 0.9, { vol: 0.22, quand: prochaine, vers: musique });
       }
-      pas++; prochaine += combat ? 0.17 : vole ? 0.21 : 0.31;
+      pas++; prochaine += combat ? 0.17 : vole ? 0.21 : ocean ? 0.37 : 0.31;
     }
   }
   globalThis.SON = {
