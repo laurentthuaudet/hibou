@@ -32,3 +32,7 @@ Un nouveau fichier du jeu doit être ajouté à la liste de `sw.js` (vérifié p
 - `tests/parcours.mjs` : vérifie que les niveaux sont franchissables (`node tests/parcours.mjs`, ou une partie seule : `node tests/parcours.mjs n2-tour`).
 
 Dans la console, `JEU.aller(x, h, leçon)` téléporte Plumo et `JEU.niveau(2)` change de niveau, pour essayer un passage.
+
+## Licence
+
+MIT, © 2026 Laurent Thuaudet : voir [LICENSE](LICENSE).
