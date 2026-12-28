@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Le Premier Envol</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M5 3l8 5h6l8-5v16a11 11 0 0 1-22 0z' fill='%238a5f3c'/><circle cx='11' cy='15' r='5' fill='%23ffc94d'/><circle cx='21' cy='15' r='5' fill='%23ffc94d'/><circle cx='11' cy='15' r='2.5'/><circle cx='21' cy='15' r='2.5'/><path d='M14 19h4l-2 5z' fill='%23e8843c'/></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="scene" aria-label="Le Premier Envol, jeu de plateforme"></canvas>
+
+<div id="hud" hidden>
+  <div id="coeurs" aria-label="Cœurs"></div>
+  <div id="compteurs"><span id="nb-lucioles"></span><span id="nb-plumes"></span></div>
+  <div id="boutons">
+    <button id="btn-son" type="button"></button>
+    <button id="btn-pause" type="button">Pause</button>
+  </div>
+</div>
+<div id="boss" hidden><span>Roi Corbeau</span><div id="boss-pv"></div></div>
+<p id="panneau" hidden></p>
+
+<div id="tactile" hidden>
+  <button type="button" data-t="gauche" aria-label="Aller à gauche">◀</button>
+  <button type="button" data-t="droite" aria-label="Aller à droite">▶</button>
+  <button type="button" data-t="saut">Saut</button>
+  <button type="button" data-t="bas" hidden>Piqué</button>
+  <button type="button" data-t="hou" hidden>Hou</button>
+</div>
+
+<main id="voile">
+  <section id="carte" aria-live="polite">
+    <h1 id="carte-titre"></h1>
+    <div id="carte-texte"></div>
+    <button id="carte-ok" type="button"></button>
+    <div id="carte-autres"></div>
+  </section>
+</main>
+
+<script src="js/niveau1.js"></script>
+<script src="js/niveau2.js"></script>
+<script src="js/niveau3.js"></script>
+<script src="js/niveau4.js"></script>
+<script src="js/moteur.js"></script>
+<script src="js/son.js"></script>
+<script src="js/dessin.js"></script>
+<script src="js/jeu.js"></script>
+</body>
+</html>

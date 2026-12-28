@@ -1,0 +1,27 @@
+# Le Premier Envol
+
+Jeu de plateforme pour navigateur, en quatre niveaux :
+
+1. **Le Premier Envol** : Plumo, un jeune hibou qui ne sait pas voler, cherche son maître d'école de vol.
+2. **Le Clocher sous l'orage** : Plumo apprend le piqué et part secourir Mirette.
+3. **Les Grottes de givre** : Plumo apprend à hululer et suit le voleur de la Grande Lanterne.
+4. **Le Nid du Roi Corbeau** : l'ascension de la tour et le combat final.
+
+Jouer en ligne : https://laurentthuaudet.github.io/hibou/
+
+En local, ouvrir `index.html` dans un navigateur suffit (aucune installation).
+
+- Flèches ou Q / D : marcher
+- Espace (ou flèche haut, Z) : sauter, puis battre des ailes, planer et voler au fil des leçons
+- Flèche bas ou S : piquer (à partir du niveau 2)
+- E : hululer (à partir du niveau 3)
+- Échap ou P : pause ; M : son
+
+## Fichiers
+
+- `js/niveau1.js` à `js/niveau4.js` : les niveaux, en cases, avec leurs couleurs et leurs textes. C'est ici qu'on déplace plateformes, ennemis et lucioles.
+- `js/moteur.js` : règles et physique (réglages dans `P`, boss dans `BOSS` et `majBoss`), sans dépendance à la page.
+- `js/dessin.js`, `js/son.js`, `js/jeu.js` : rendu, sons, commandes et interface.
+- `tests/parcours.mjs` : vérifie que les niveaux sont franchissables (`node tests/parcours.mjs`, ou une partie seule : `node tests/parcours.mjs n2-tour`).
+
+Dans la console, `JEU.aller(x, h, leçon)` téléporte Plumo et `JEU.niveau(2)` change de niveau, pour essayer un passage.
