@@ -72,9 +72,15 @@
       html: `<p>Plumo est un jeune hibou qui ne sait pas voler. Cette nuit, le vent a emporté son professeur, Maître Grand‑Duc, et semé les pages de son carnet dans la forêt.</p>
         <p class="touches">${auDoigt ? 'Les flèches pour marcher, Saut pour sauter.' : 'Flèches ou Q / D pour marcher, Espace pour sauter.<br>Échap pour la pause, M pour le son.'}</p>`,
       bouton: 'Partir à sa recherche', puis: () => { $('hud').hidden = false; },
-      choix: ['Niveau 2 : le clocher', 'Niveau 3 : les grottes', 'Niveau 4 : le boss'].map((q, i) => [q, () => { $('hud').hidden = false; commencer(i + 1); }]),
+      choix: ['Niveau 2 : le clocher', 'Niveau 3 : les grottes', 'Niveau 4 : le boss'].map((q, i) => [q, () => { $('hud').hidden = false; commencer(i + 1); }]).concat(globalThis.INSTALLATION.mode ? [['Installer l’application', installer]] : []),
     });
   }
+  function installer() {
+    if (globalThis.INSTALLATION.mode === 'direct') { globalThis.INSTALLATION.lancer(); titre(); return; }
+    carte({ titre: 'Installer Plumo', html: '<p>Touche le bouton Partager de Safari, puis « Sur l’écran d’accueil ».</p>', bouton: 'Compris', puis: titre });
+  }
+  // L'installation devient possible (ou est faite) : on met à jour l'accueil s'il est affiché
+  addEventListener('installation-change', () => { if (etat === 'carte' && $('voile').className === 'titre') titre(); });
   function commencer(n) {
     nouvelle(n);
     if (N.textes.debut) dialogue(N.textes.debut);

@@ -1,0 +1,17 @@
+{
+  "name": "Le Premier Envol",
+  "short_name": "Plumo",
+  "description": "Aide Plumo, un jeune hibou, à apprendre à voler : jeu de plateforme en quatre niveaux.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0d2233",
+  "theme_color": "#0d2233",
+  "categories": ["games"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

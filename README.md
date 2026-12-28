@@ -17,11 +17,18 @@ En local, ouvrir `index.html` dans un navigateur suffit (aucune installation).
 - E : hululer (à partir du niveau 3)
 - Échap ou P : pause ; M : son
 
+## Installer
+
+En ligne, le jeu s'installe comme une application et se joue ensuite sans Internet :
+bouton « Installer l'application » de l'accueil ou, sur iPhone, Partager puis « Sur l'écran d'accueil ».
+Un nouveau fichier du jeu doit être ajouté à la liste de `sw.js` (vérifié par `node --test tests/hors-ligne.mjs`).
+
 ## Fichiers
 
 - `js/niveau1.js` à `js/niveau4.js` : les niveaux, en cases, avec leurs couleurs et leurs textes. C'est ici qu'on déplace plateformes, ennemis et lucioles.
 - `js/moteur.js` : règles et physique (réglages dans `P`, boss dans `BOSS` et `majBoss`), sans dépendance à la page.
 - `js/dessin.js`, `js/son.js`, `js/jeu.js` : rendu, sons, commandes et interface.
+- `js/installation.js`, `sw.js`, `manifest.webmanifest`, `icons/` : installation et mode hors ligne.
 - `tests/parcours.mjs` : vérifie que les niveaux sont franchissables (`node tests/parcours.mjs`, ou une partie seule : `node tests/parcours.mjs n2-tour`).
 
 Dans la console, `JEU.aller(x, h, leçon)` téléporte Plumo et `JEU.niveau(2)` change de niveau, pour essayer un passage.
