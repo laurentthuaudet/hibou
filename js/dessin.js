@@ -913,6 +913,7 @@
 
   globalThis.DESSIN = {
     charger,
+    outils: { hibou, lueur, ovale, etoile, MIRETTE }, // pour les pages d'essai
     rendre(c, L, H, cam, e, vue, t) {
       const p = palette(borne((cam.x + L / 2) / (N.finX * T), 0, 1), vue.eclaircie);
       fond(c, L, H, cam, p, t, e, vue.eclaircie); nuages(c, L, H, cam, p, t); pluie(c, L, H, cam, p.pluie, t); neige(c, L, H, cam, p.neige, t); // derrière le décor : il ne pleut ni sous terre ni dans le clocher

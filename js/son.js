@@ -112,6 +112,7 @@
   globalThis.SON = {
     demarrer, jouerMusique,
     jouer: (n) => { if (ctx && !coupe && sons[n]) sons[n](); },
+    essai: (f) => { if (ctx) f(ctx, maitre, bruit); }, // sons propres aux pages d'essai
     get coupe() { return coupe; },
     basculer() {
       coupe = !coupe;
