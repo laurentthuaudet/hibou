@@ -160,7 +160,7 @@
       case 'pose': vue.ecrase = Math.min(0.28, d.force / 2200); eclat(e.x, e.y, 4, { couleur: '#cfd8c0', r: 3.5, v: 60, g: -10, duree: 0.4 }); break;
       case 'luciole': eclat(d.x, d.y, 4, { lumiere: true, r: 4, v: 70, g: 0, duree: 0.45 }); hud(); break;
       case 'plume': eclat(d.x, d.y, 16, { lumiere: true, r: 6, v: 170, g: 60, duree: 0.9 }); hud(); retenir(false); break;
-      case 'lanterne': eclat(d.x, d.y, 12, { lumiere: true, r: 5, v: 110, g: -40, duree: 0.8 }); hud(); break;
+      case 'lanterne': eclat(d.x, d.y, 12, { lumiere: true, r: 5, v: 110, g: -40, duree: 0.8 }); hud(); if (M.trappes.some((s) => s.lanterne === e.lanterne)) { vue.secousse = 0.15; message('Une trappe se referme : plus de risque de retomber !', 3.5); } break;
       case 'ecrase': eclat(d.x, d.y - 10, 9, { couleur: d.type === 'scarabee' ? '#3aa5a0' : d.type === 'crabe' ? '#e8654a' : '#544a63', r: 4.5, v: 170 }); break;
       case 'champignon': vue.champignon = 0.5; vue.ecrase = -0.3; break;
       case 'casse': { const b = M.fragiles[d.i]; eclat(b.x + b.w / 2, b.y + 8, 9, { couleur: '#a3917a', r: 4, v: 120, g: 500 }); break; }
@@ -257,6 +257,7 @@
   }
   function animer(dt) {
     temps += dt;
+    vue.trappes = M.trappes.map((s, i) => { const but = e.lanterne >= s.lanterne ? 1 : 0; return Math.min(but, (vue.trappes?.[i] ?? but) + dt * 3.2); });
     vue.ouvert += ((!e.auSol && (e.planeur || e.vol || e.nage || e.battu < 0.35) ? 1 : 0) - vue.ouvert) * Math.min(1, 16 * dt);
     if (etat === 'jeu') vue.marche += Math.abs(e.vx) * dt * 0.075;
     if (e.nage && etat === 'jeu' && Math.random() < dt * (e.bond > 0 ? 40 : 3)) bulles(e.x, e.y - 24, 1);

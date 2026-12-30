@@ -139,6 +139,16 @@ Object.assign(parties, {
   'n2-milieu': () => suivre(pose(62, -5, 4), 'super champignon', 'entrée du clocher'),
   'n2-tour': () => suivre(pose(131.5, 3, 4), 'planche 1', 'planche 4'),
   'n2-tour-haut': () => suivre(pose(143, 17.8, 4), 'palier 1', 'palier 2'),
+  'n2-trappes'() { // une fois la lanterne allumée, on ne retombe plus en bas du clocher
+    const marcher = (x, h, lanterne, dir) => { const e = Object.assign(pose(x, h, 4), { lanterne, invincible: 99 }); let bas = h; for (let i = 0; i < 600; i++) { M.avancer(e, { dir }, DT, () => {}); bas = Math.min(bas, -e.y / T); } return bas; };
+    verifier('trappe ouverte avant la lanterne', marcher(140.6, 20, 3, 1) < 18.5);
+    verifier('première trappe fermée', marcher(139.6, 20, 4, 1) === 20);
+    verifier('seconde trappe fermée', marcher(138, 29, 5, -1) === 29);
+    const dessous = (x, h, lanterne) => Object.assign(pose(x, h, 4), { lanterne });
+    verifier('remonter au travers de la première', !!atteindre(dessous(143, 17.8, 4), { x: 143.5, h: 20 }));
+    verifier('continuer vers le second palier', !!atteindre(dessous(139.6, 20, 4), { x: 138, h: 29 }));
+    verifier('redescendre en piqué', !!atteindre(dessous(145, 20, 4), { x: 143, h: 17.8 }));
+  },
   'n2-fin'() {
     const haut = atteindre(pose(138, 29, 4), { x: 133, h: 40.5 }, { arrivee: (f) => -f.y / T > 40 });
     verifier('haut du courant d’air', !!haut);

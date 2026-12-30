@@ -514,15 +514,31 @@
     const y0 = -z[3] * T, y1 = -z[2] * T;
     contourEau(c, z, t);
     if (devant) { // voile léger sur ce qui nage, et liseré clair
-      c.fillStyle = 'rgba(70,170,215,.12)'; c.fill();
-      if (z[4] === 'profond') return;
+      c.fillStyle = 'rgba(70,170,215,.12)';
+      if (z[4] === 'profond') { // on épargne la roche : sinon sa teinte change d'un coup là où l'eau profonde commence
+        const x0 = z[0] * T, x1 = z[1] * T;
+        for (const s of M.sols) {
+          if (s.aspect === 'baleine') continue;
+          const a = Math.max(x0, s.x), b = Math.min(x1, s.x + s.w), haut = Math.max(y0, s.y), bas = Math.min(y1, s.epais ? y1 : s.y + s.h);
+          if (b > a && bas > haut) c.rect(a, haut, b - a, bas - haut);
+        }
+        c.fill('evenodd'); return;
+      }
+      c.fill();
       c.strokeStyle = 'rgba(200,245,255,.8)'; c.lineWidth = 3;
       if (z[4] === 'bassin') { c.save(); c.beginPath(); c.rect(z[0] * T, y0 - 12, (z[1] - z[0]) * T, 24); c.clip(); contourEau(c, z, t); c.stroke(); c.restore(); } else c.stroke();
       return;
     }
     const g = c.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, 'rgba(74,176,214,.8)'); g.addColorStop(1, 'rgba(28,58,128,.9)');
-    if (z[4] === 'profond') { g.addColorStop(0, '#1f4a86'); g.addColorStop(1, '#14285c'); }
-    c.fillStyle = g; c.fill();
+    const teinte = (q, h) => rgb(melange(hex('#1f4a86'), hex('#14285c'), Math.max(0, Math.min(1, (q[3] - h) / (q[3] - q[2])))));
+    // Un bassin qui s'ouvre sur l'eau profonde en prend peu à peu la teinte : pas de coupure à la jonction
+    const voisin = z[4] === 'bassin' && N.eaux.find((q) => q[4] === 'profond' && (q[0] === z[1] || q[1] === z[0]) && z[2] < q[3]);
+    if (z[4] === 'profond') { c.fillStyle = c.createLinearGradient(0, y0, 0, y1); c.fillStyle.addColorStop(0, teinte(z, z[3])); c.fillStyle.addColorStop(1, teinte(z, z[2])); }
+    else if (voisin) {
+      const f = c.createLinearGradient(0, y0, 0, y1); f.addColorStop(0, 'rgba(74,176,214,.8)');
+      f.addColorStop((z[3] - voisin[3]) / (z[3] - z[2]), teinte(voisin, voisin[3])); f.addColorStop(1, teinte(voisin, z[2])); c.fillStyle = f;
+    } else c.fillStyle = g;
+    c.fill();
     const n = Math.round((z[1] - z[0]) * 1.2); c.fillStyle = 'rgba(215,248,255,.55)'; // petites bulles qui montent
     for (let i = 0; i < n; i++) {
       const k = (t * (0.05 + hasard(i) * 0.05) + hasard(i + 9)) % 1;
@@ -789,6 +805,14 @@
     M.cristaux.forEach((b) => visible(b.x, b.w) && cristal(c, b, e.cristaux[b.i], t));
     N.stalactites.forEach((s, i) => visible(s[0] * T) && stalactite(c, M.stalactite(i, e.stal[i]), t));
     if (M.combat(e)) mur(c, M.herse, p, cam, H, M.herse.y + M.herse.h);
+    M.trappes.forEach((b) => { // elle pend à sa charnière, puis se rabat quand la lanterne s'allume
+      if (!visible(b.x, b.w)) return;
+      const k = vue.trappes?.[b.i] ?? (e.lanterne >= b.lanterne ? 1 : 0);
+      c.save(); c.translate(b.cote > 0 ? b.x + b.w : b.x, b.y); c.scale(-b.cote, 1); c.rotate((1 - k) * (Math.PI / 2 - 0.04));
+      for (let i = 0; i < 5; i++) { c.fillStyle = i % 2 ? '#80603f' : '#927049'; c.fillRect((b.w * i) / 5, 0, b.w / 5 - 1.5, 15); }
+      c.fillStyle = '#b48d5e'; c.fillRect(0, 0, b.w, 3.5); c.fillStyle = '#8b8a86'; for (const u of [0.1, 0.5, 0.86]) c.fillRect(b.w * u, -1.5, 9, 18);
+      c.restore(); c.fillStyle = '#8b8a86'; ovale(c, b.cote > 0 ? b.x + b.w - 4 : b.x + 4, b.y + 7, 7, 7);
+    });
     M.pourris.forEach((b) => {
       if (e.perces[b.i] || !visible(b.x, b.w)) return;
       for (let i = 0; i < 4; i++) { c.fillStyle = rgb(melange(hex(N.hiver ? (i % 2 ? '#9fd4e4' : '#c2e8f1') : i % 2 ? '#8d7a5c' : '#a08a68'), p.terre, 0.25)); c.beginPath(); c.roundRect(b.x + (b.w * i) / 4 + 1, b.y + hasard(i) * 3, b.w / 4 - 2, 18, 3); c.fill(); }
@@ -811,7 +835,7 @@
       }
     }
     N.ronces.forEach(([a, b, h]) => {
-      if (!visible(a * T, 100)) return;
+      if (!visible(a * T, (b - a) * T)) return;
       const y = -h * T; c.strokeStyle = '#6b2f45'; c.lineWidth = 5; c.lineCap = 'round';
       for (let x = a * T + 4; x < b * T - 8; x += 17) {
         c.beginPath(); c.moveTo(x - 6, y); c.quadraticCurveTo(x + 5, y - 38, x + 20, y); c.stroke();

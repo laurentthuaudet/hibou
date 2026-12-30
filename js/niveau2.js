@@ -41,6 +41,8 @@
     pourris: [[40, 1, 3], [50, -5, 3]],
     branches: [[133, 6, 3], [139, 9, 3], [132.5, 12, 3], [142, 17.8, 2.5], [142.5, 23, 3], [131, 26.5, 2.5], [130, 39.5, 1.8]],
     fragiles: [[137.5, 25, 2.4]],
+    // Trappes [x, h, largeur, lanterne, côté de la charnière] : elles se ferment quand la lanterne s'allume ; seul un piqué les traverse
+    trappes: [[141, 20, 5, 4, 1], [130, 29, 5, 5, -1]],
     mobiles: [[134, 139, 15, 2.6, 5]],
     champignons: [{ x: 65, h: -5 }],
     vents: [[131.5, 134.5, 29.5, 41]],

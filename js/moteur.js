@@ -17,9 +17,9 @@
 
   let portes; // coquilles géantes, en rectangles
   let bulles; // une entrée par bulle : [x, h, x final, h final, durée, décalage]
-  let N, sols, branches, fragiles, pourris, cristaux, herse;
+  let N, sols, branches, fragiles, pourris, cristaux, trappes, herse;
   const VIDE = { souffles: [], pourris: [], eclairs: [], ronces: [], vents: [], champignons: [], mobiles: [], fragiles: [], pages: [],
-    cristaux: [], stalactites: [], eaux: [], apesanteur: [], courants: [], bulles: [], portes: [], ventDoux: [0, 0, 0, 0], maitres: [] };
+    cristaux: [], trappes: [], stalactites: [], eaux: [], apesanteur: [], courants: [], bulles: [], portes: [], ventDoux: [0, 0, 0, 0], maitres: [] };
   function charger(niveau) {
     N = { ...VIDE, ...niveau };
     // Rectangles en pixels (y vers le bas)
@@ -29,6 +29,7 @@
     fragiles = N.fragiles.map(planche('fragile'));
     pourris = N.pourris.map(planche('pourri'));
     cristaux = N.cristaux.map(planche('cristal'));
+    trappes = N.trappes.map((q, i) => ({ ...planche('trappe')(q, i), lanterne: q[3], cote: q[4] }));
     // La porte de l'arène, fermée pendant le combat
     portes = N.portes.map(([x, bas, haut, aspect], i) => ({ aspect, x: x * T, w: T, y: -haut * T, h: (haut - bas) * T, genre: 'sol', i }));
     bulles = N.bulles.flatMap(([a, b, c, d, duree, nb]) => Array.from({ length: nb }, (_, i) => [a, b, c, d, duree, (i * (duree + PAUSE_BULLE)) / nb]));
@@ -466,6 +467,7 @@
       pourris.forEach((s) => e.perces[s.i] || essayer(s));
       fragiles.forEach((s) => fragileActive(e, s.i) && essayer(s));
       cristaux.forEach((s) => e.cristaux[s.i] > 0 && essayer(s));
+      if (!e.pique) trappes.forEach((s) => e.lanterne >= s.lanterne && essayer(s));
       N.mobiles.forEach((_, i) => essayer(mobile(i, e.t)));
       if (mieux) {
         e.y = mieux.y; e.vy = 0; e.auSol = true; e.support = { genre: mieux.genre, i: mieux.i, aspect: mieux.aspect };
@@ -556,7 +558,7 @@
 
   globalThis.MOTEUR = {
     charger,
-    get N() { return N; }, get sols() { return sols; }, get branches() { return branches; }, get fragiles() { return fragiles; }, get pourris() { return pourris; }, get cristaux() { return cristaux; }, get herse() { return herse; },
+    get N() { return N; }, get sols() { return sols; }, get branches() { return branches; }, get fragiles() { return fragiles; }, get pourris() { return pourris; }, get cristaux() { return cristaux; }, get trappes() { return trappes; }, get herse() { return herse; },
     ventActif, dansEau, hoquet, maree, bulle, pousse, place, dansJet, RAYON_BULLE, get portes() { return portes; },
     get bulles() { return bulles; }, stalactite, combat, BOSS,
     eclair, P, T, mobile, ennemi, hauteurVide, creer, avancer, fragileActive, DUREE_CASSE, DUREE_RETOUR,
