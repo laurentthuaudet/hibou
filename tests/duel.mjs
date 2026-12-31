@@ -1,5 +1,5 @@
 // Un joueur moyen doit gagner, même avec un son en retard ; se taire ou marteler les touches doit échouer.
-import '../js/duel.js';
+import '../js/regles/duel.js';
 const D = globalThis.DUEL, DT = 1 / 120;
 let graine = 1; const alea = () => { graine = (graine * 16807) % 2147483647; return graine / 2147483647; };
 const gauss = () => Math.sqrt(-2 * Math.log(alea())) * Math.cos(2 * Math.PI * alea());

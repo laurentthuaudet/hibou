@@ -43,14 +43,14 @@ Un nouveau fichier du jeu doit être ajouté à la liste de `sw.js` (vérifié p
 
 ## Fichiers
 
-- `js/niveau1.js` à `js/niveau12.js` : les niveaux, en cases, avec leurs couleurs et leurs textes. C'est ici qu'on déplace plateformes, ennemis et lucioles.
-- `js/moteur.js` : règles et physique (réglages dans `P`, boss dans `BOSS` et `majBoss`, baleine dans `majBaleine`), sans dépendance à la page.
-- `js/dessin.js`, `js/son.js`, `js/jeu.js` : rendu, sons, commandes et interface.
-- `js/poursuite.js`, `js/poursuite-vue.js` : règles et dessin du niveau 10.
-- `js/duel.js`, `js/duel-son.js`, `js/duel-vue.js` : règles, musique et affichage du duel du niveau 12 ; `js/epilogue.js` : le retour du bateau.
-- `js/pirates.js` : dessin du bateau, de l'équipage, du perroquet et de Nelson.
-- `js/installation.js`, `sw.js`, `manifest.webmanifest`, `icons/` : installation et mode hors ligne.
-- `essai-nage.html`, `essais/nage.js` : zone d'essai de la nage, sans décor (absente du menu).
+- `js/niveaux/niveau01.js` à `js/niveaux/niveau12.js` : les niveaux, en cases, avec leurs couleurs et leurs textes. C'est ici qu'on déplace plateformes, ennemis et lucioles.
+- `js/regles/moteur.js` : règles et physique (réglages dans `P`, boss dans `BOSS` et `majBoss`, baleine dans `majBaleine`), sans dépendance à la page.
+- `js/dessin/dessin.js`, `js/son/son.js`, `js/page/jeu.js` : rendu, sons, commandes et interface.
+- `js/regles/poursuite.js`, `js/dessin/poursuite-vue.js` : règles et dessin du niveau 10.
+- `js/regles/duel.js`, `js/son/duel-son.js`, `js/dessin/duel-vue.js` : règles, musique et affichage du duel du niveau 12 ; `js/dessin/epilogue.js` : le retour du bateau.
+- `js/dessin/pirates.js` : dessin du bateau, de l'équipage, du perroquet et de Nelson.
+- `js/page/installation.js`, `sw.js`, `manifest.webmanifest`, `icons/` : installation et mode hors ligne.
+- `tests/essai-nage.html`, `tests/nage.js` : zone d'essai de la nage, sans décor (absente du menu).
 - `tests/parcours.mjs` : vérifie que les niveaux sont franchissables (`node tests/parcours.mjs`, ou une partie seule : `node tests/parcours.mjs n2-tour`).
 - `tests/poursuite.mjs` : un pilote automatique joue le niveau 10 (`node tests/poursuite.mjs 2` pour une seule partie).
 - `tests/duel.mjs` : des joueurs plus ou moins précis jouent le duel (`node tests/duel.mjs`).

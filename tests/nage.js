@@ -1,4 +1,4 @@
-// Zone d'essai de la nage (prototype du Vol 2). Mêmes unités que le niveau 1. Page : essai-nage.html
+// Zone d'essai de la nage (prototype du Vol 2). Mêmes unités que le niveau 1. Page : tests/essai-nage.html
 (function () {
   const lucioles = [];
   const arc = (x0, h0, x1, h1, s, n) => {

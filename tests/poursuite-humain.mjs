@@ -1,7 +1,7 @@
 // Difficulté ressentie du niveau 10 : un pilote qui réagit en retard, garde une marge et se trompe parfois.
-// node tests/poursuite-humain.mjs 3 [dossier des règles] : moyenne des coups reçus dans la partie 3, sur plusieurs essais.
+// node tests/poursuite-humain.mjs 3 [dossier js] : moyenne des coups reçus dans la partie 3, sur plusieurs essais.
 const dossier = process.argv[3] ? `file:///${process.argv[3]}/` : new URL('../js/', import.meta.url).href;
-await import(dossier + 'niveau10.js'); await import(dossier + 'poursuite.js');
+await import(dossier + 'niveaux/niveau10.js'); await import(dossier + 'regles/poursuite.js');
 const J = globalThis.POURSUITE, DT = 1 / 60, ESSAIS = 40; J.charger(globalThis.NIVEAUX[0]);
 const CHOIX = []; for (const dir of [0, -1, 1]) for (const v of [0, 1, -1]) CHOIX.push({ dir, haut: v > 0, bas: v < 0, hou: false });
 const i = (parseInt(process.argv[2]) || 1) - 1, fin = J.SECTIONS[i + 1]?.t ?? J.FIN;

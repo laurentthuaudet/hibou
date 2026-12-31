@@ -3,20 +3,20 @@
 import { execFile } from 'node:child_process';
 import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
-import '../js/niveau1.js';
-import '../js/niveau2.js';
-import '../js/niveau3.js';
-import '../js/niveau4.js';
-import '../js/niveau5.js';
-import '../js/niveau6.js';
-import '../js/niveau7.js';
-import '../js/niveau8.js';
-import '../js/niveau9.js';
-import '../js/niveau10.js'; // poursuite : testée par poursuite.mjs
-import '../js/niveau11.js';
-import '../js/niveau12.js';
-import '../essais/nage.js'; // zone d'essai : parties essai-
-import '../js/moteur.js';
+import '../js/niveaux/niveau01.js';
+import '../js/niveaux/niveau02.js';
+import '../js/niveaux/niveau03.js';
+import '../js/niveaux/niveau04.js';
+import '../js/niveaux/niveau05.js';
+import '../js/niveaux/niveau06.js';
+import '../js/niveaux/niveau07.js';
+import '../js/niveaux/niveau08.js';
+import '../js/niveaux/niveau09.js';
+import '../js/niveaux/niveau10.js'; // poursuite : testée par poursuite.mjs
+import '../js/niveaux/niveau11.js';
+import '../js/niveaux/niveau12.js';
+import './nage.js'; // zone d'essai : parties essai-
+import '../js/regles/moteur.js';
 const { MOTEUR: M, NIVEAUX } = globalThis, T = M.T, DT = 1 / 120;
 for (const n of NIVEAUX) n.lucioles.length = 0; // inutiles ici
 const demande = process.argv[2];

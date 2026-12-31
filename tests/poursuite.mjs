@@ -1,6 +1,6 @@
 // Un pilote qui regarde une seconde devant lui doit pouvoir finir chaque partie ; ne rien faire doit échouer.
-import '../js/niveau10.js';
-import '../js/poursuite.js';
+import '../js/niveaux/niveau10.js';
+import '../js/regles/poursuite.js';
 const J = globalThis.POURSUITE, DT = 1 / 60;
 J.charger(globalThis.NIVEAUX[0]);
 const copie = (e) => ({ ...e, prises: [...e.prises], plumes: [...e.plumes], tirs: { ...e.tirs }, essaims: Object.fromEntries(Object.entries(e.essaims).map(([k, v]) => [k, { ...v }])) });
