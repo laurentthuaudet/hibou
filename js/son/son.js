@@ -29,11 +29,20 @@
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + duree);
     s.connect(q); q.connect(g); g.connect(maitre); s.start(t, Math.random() * 0.5, duree);
   }
+  // Coup d'aile : un souffle grave et feutré, qui enfle puis retombe. Répété, il se fait plus discret.
+  let coupAile = -9;
+  function aile() {
+    const t = ctx.currentTime, vol = 0.34 * Math.min(1, 0.55 + (t - coupAile) * 0.6), k = 0.9 + Math.random() * 0.2; coupAile = t;
+    const s = ctx.createBufferSource(), q = ctx.createBiquadFilter(), g = ctx.createGain();
+    s.buffer = bruit; q.type = 'lowpass'; q.Q.value = 0.4; q.frequency.setValueAtTime(240 * k, t); q.frequency.linearRampToValueAtTime(620 * k, t + 0.07); q.frequency.exponentialRampToValueAtTime(150, t + 0.26);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.06); g.gain.setTargetAtTime(0, t + 0.08, 0.055);
+    s.connect(q); q.connect(g); g.connect(maitre); s.start(t, Math.random() * 0.5, 0.42);
+  }
   const melodie = (ns, ecart, opt) => ns.forEach((n, i) => ton(n, n, 0.35, { ...opt, quand: ctx.currentTime + i * ecart }));
   let serie = 0, derniere = 0;
   const sons = {
     saut: () => ton(300, 520, 0.14, { type: 'triangle', vol: 0.16 }),
-    battement: () => { souffle(900, 0.2, 0.5); ton(380, 620, 0.13, { type: 'triangle', vol: 0.1 }); },
+    battement: aile,
     grondement: () => ton(48, 74, 0.95, { type: 'triangle', vol: 0.3 }),
     hic: () => { ton(150, 430, 0.13, { vol: 0.3 }); ton(92, 60, 0.7, { vol: 0.32, quand: ctx.currentTime + 0.12 }); souffle(240, 0.8, 0.5); },
     eclatFendu: () => { ton(1400, 900, 0.12, { vol: 0.14 }); ton(140, 70, 0.15, { vol: 0.3 }); },
@@ -55,7 +64,6 @@
     tir: () => { ton(120, 42, 0.3, { vol: 0.32 }); souffle(420, 0.25, 0.6); },
     ordre: () => { ton(180, 150, 0.22, { type: 'triangle', vol: 0.24 }); ton(210, 130, 0.45, { type: 'triangle', vol: 0.24, quand: ctx.currentTime + 0.26 }); },
     vise: () => ton(700, 980, 0.3, { type: 'triangle', vol: 0.1 }),
-    imite: () => { ton(640, 610, 0.12, { type: 'triangle', vol: 0.18 }); ton(650, 500, 0.45, { type: 'triangle', vol: 0.2, quand: ctx.currentTime + 0.14 }); },
     etourdi: () => { ton(900, 240, 0.5, { type: 'triangle', vol: 0.16 }); ton(110, 60, 0.2, { vol: 0.3, quand: ctx.currentTime + 0.45 }); },
     porte: () => { ton(90, 150, 0.5, { type: 'triangle', vol: 0.28 }); souffle(320, 0.5, 0.5); },
     bulle: () => ton(260, 520, 0.22, { vol: 0.2 }),

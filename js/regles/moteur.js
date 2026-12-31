@@ -20,7 +20,7 @@
       hulule: 9, cristaux: N.cristaux.map(() => 0), fuite: N.ennemis.map(() => 0), guet: N.ennemis.map(() => 0), vise: N.ennemis.map(() => [0, 0]), portes: N.portes.map(() => 0), girouettes: N.girouettes.map(() => 0), porte: null, stal: N.stalactites.map(() => 0),
       vaincu: false,
       phase: 0, eclats: N.baleine ? N.baleine.eclats.map(() => N.baleine.coups) : [], vagues: [], echos: N.baleine ? N.baleine.echos.map(() => 0) : [],
-      boss: N.boss ? { pv: BOSS.pv, etat: 'attente', t: 0, x: (N.boss.x1 - 5) * T, y: -N.boss.h * T, dir: -1, cote: 1, ombre: false, plumes: [], charges: 0, lancees: 0, enchaine: false } : null,
+      boss: N.boss ? { pv: N.boss.pv || BOSS.pv, total: N.boss.pv || BOSS.pv, etat: 'attente', t: 0, x: (N.boss.x1 - 5) * T, y: -N.boss.h * T, dir: -1, cote: 1, ombre: false, plumes: [], charges: 0, lancees: 0, enchaine: false } : null,
       coeurs: P.coeurs, invincible: 0, sonne: 0,
       surX: x, surY: y, lanterne: -1,
       morts: N.ennemis.map(() => false),

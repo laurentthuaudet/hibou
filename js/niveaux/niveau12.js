@@ -6,7 +6,7 @@
   };
   arc(6, 1.8, 13, 1.8, 0.8, 5); arc(21, 4.3, 27, 4.3, 0.4, 4);
   arc(31, 5.6, 39, 5.6, -1.4, 4); arc(39.5, 5.6, 47, 5.6, -1.4, 4); arc(55, 5.6, 63, 5.6, -1.4, 4); arc(63.5, 5.6, 71, 5.6, -1.4, 4);
-  arc(90, 5, 90, 13, 0, 5); arc(98, 14, 98, 20, 0, 4); arc(104, 24.6, 134, 24.6, 0, 12);
+  arc(90, 5, 90, 13, 0, 5); arc(90, 16, 90, 22, 0, 3); arc(82.6, 23, 82.6, 26.5, 0, 2); arc(74.3, 28, 74.3, 32, 0, 3); arc(83, 34, 93, 34, 0, 5); arc(104, 27.6, 134, 27.6, 0, 12);
   arc(142, 19.6, 148, 19.6, 0.4, 4); arc(156, 22.6, 163, 22.6, 0.6, 4); arc(166.5, 18.4, 176, 18.4, 0, 5); arc(169, 22.4, 176, 22.4, 0, 4);
 
   (globalThis.NIVEAUX ||= []).push({
@@ -24,14 +24,14 @@
       [-5, 15, 0, undefined, 'pont'], [15, 19, 1.5, undefined, 'pont'], [19, 30, 3, undefined, 'pont'],
       // un îlot entre deux paires de cordes
       [48.5, 54, 3, undefined, 'pont'],
-      // le grand mât et ses deux colonnes de vent
-      [72.5, 101.5, 3, undefined, 'pont'], [100, 101.5, 22, 3, 'mat'], [92.5, 100, 12, 11, 'pont'],
+      // le grand mât : une halte à h 12, puis les vergues de l'énigme (voir flux)
+      [72.5, 101.5, 3, undefined, 'pont'], [100, 101.5, 30, 3, 'mat'], [92.5, 100, 12, 11, 'pont'], [71.3, 72.5, 38, 10, 'mat'],
       // le château arrière et sa cale
       [138, 149.5, 18, undefined, 'pont'], [149.5, 153, 19.5, undefined, 'pont'], [153, 165, 21, undefined, 'pont'],
       [165, 179.5, 17, undefined, 'pont'], [168.5, 177, 21, 20, 'pont'], [179.5, 181, 18.3, undefined, 'pont'], [181, 182.5, 19.6, undefined, 'pont'],
       [182.5, 206, 21, undefined, 'pont'], [206, 230, 32, undefined, 'pont'],
     ],
-    branches: [[95.4, 22, 4.6]], // le nid du perroquet
+    branches: [[85, 21, 3], [79.2, 21.5, 1.3], [92.2, 21, 3.8], [76, 26, 4.5], [76, 33, 4], [95, 30, 5]], // vergue du milieu, support de la girouette bleue, vergue de droite, de gauche, du haut, puis le nid du perroquet
     vergues: true, fragiles: [],
     tonneaux: [
       { c: [[27.2, 3], [18.6, 3], [18.6, 1.5], [14.6, 1.5], [14.6, 0], [4, 0]], v: 4, per: 6.4, dec: 0 },
@@ -41,30 +41,38 @@
     cordes: [[35, 11, 6.5, 0.7, 3.6, 0], [43.5, 11, 6.5, 0.7, 3.6, Math.PI], [59, 11, 6.5, 0.75, 3.4, 0], [67.5, 11, 6.5, 0.75, 3.4, Math.PI]],
     roulis: { x0: 138, x1: 182, periode: 7, force: 100 },
     flux: [
-      { z: [88, 92.2, 3, 14.5], dirs: ['b', 'h'], g: 0 }, { z: [77, 88, 11.6, 15.5], dir: 'g' },
-      { z: [96, 100, 12, 25], dirs: ['b', 'h'], g: 1 },
-      { z: [100.2, 138.5, 21.5, 29], dirs: ['g', 'd'], g: 2 },
+      { z: [88.2, 92.2, 3, 23.5], dirs: ['b', 'h'], g: 0 }, { z: [77, 88.2, 11.6, 15.5], dir: 'g' },
+      // L'énigme du mât. Bleue (1) : monte à la vergue de gauche, mais ferme le vent du nid. Verte (2) : au repos, monte tout en haut.
+      // De la vergue du milieu, un « hou » tourne les deux ; de celle de droite, la verte seule ; de celle de gauche, la bleue seule.
+      { z: [80.5, 85, 16, 27.5], dirs: ['b', 'h'], g: 1 },
+      { z: [72.6, 76, 24, 35.5], dirs: ['h', 'b'], g: 2 },
+      { z: [80, 96, 32, 37], dirs: ['d', 'g'], g: 1 },
+      { z: [100.2, 138.5, 25, 33], dirs: ['g', 'd'], g: 3 },
     ],
-    girouettes: [{ x: 83, h: 3, teinte: '#ffb85c' }, { x: 94, h: 12, teinte: '#7fd0ff' }, { x: 95.8, h: 22, teinte: '#ff9d6b' }],
+    girouettes: [{ x: 83, h: 3, teinte: '#ffb85c' }, { x: 80.1, h: 21.5, teinte: '#7fd0ff' }, { x: 93, h: 21, teinte: '#a6e07a' }, { x: 95.8, h: 30, teinte: '#ff9d6b' }],
     ennemis: [
       { type: 'matelot', x0: 21, x1: 25, h: 3, v: 1.1 },
       { type: 'sabreur', x0: 76, x1: 81, h: 3, v: 1 },
-      { type: 'mouette', x: 113, h: 26.8, ax: 1.2, ah: 1.4, v: 1.1 },
-      { type: 'mouette', x: 126, h: 22.8, ax: 1.2, ah: 1.4, v: 1.1 },
+      { type: 'mouette', x: 113, h: 29.8, ax: 1.2, ah: 1.4, v: 1.1 },
+      { type: 'mouette', x: 126, h: 25.8, ax: 1.2, ah: 1.4, v: 1.1 },
       { type: 'matelot', x0: 155, x1: 160, h: 21, v: 1.3 },
       { type: 'sabreur', x0: 170, x1: 175.5, h: 21, v: 1 },
     ],
-    lanternes: [{ x: 29, h: 3 }, { x: 51, h: 3 }, { x: 74.5, h: 3 }, { x: 98.6, h: 12 }, { x: 140.5, h: 18 }, { x: 163.5, h: 21 }, { x: 186.6, h: 21 }],
+    lanternes: [{ x: 29, h: 3 }, { x: 51, h: 3 }, { x: 74.5, h: 3 }, { x: 98.6, h: 12 }, { x: 99.3, h: 30 }, { x: 140.5, h: 18 }, { x: 163.5, h: 21 }, { x: 186.6, h: 21 }],
     plumes: [{ x: 39.3, h: 9 }, { x: 78.5, h: 13 }, { x: 166, h: 17.9 }],
-    nez: { x: 98.4, h: 22 },
+    nez: { x: 97.6, h: 30 },
     pages: [],
     panneaux: [
       { x: 85, h: 3, texte: 'La girouette commande le vent de sa couleur : fais « hou » ({hou}), puis garde Saut enfoncé pour monter.' },
+      { x: 87.2, h: 21, texte: 'Un « hou » fait tourner toutes les girouettes que son cercle touche. Ici, il en touche deux.' },
     ],
     // Ce que dit Mirette en chemin
     repliques: [
       { x: 4, h: 0, texte: 'Mirette : « Nelson est au bout du bateau, tout en haut. Je te suis ! »' },
       { x: 73.5, h: 3, texte: 'Mirette : « Le perroquet cache tout ce qui brille en haut du grand mât. »' },
+      { x: 98, h: 12, texte: 'Mirette : « Son nid est au-dessus de nous. Reprends le vent, plus haut ! »' },
+      { x: 78, h: 26, texte: 'Mirette : « Avant de partir, regarde où souffle le vent d’après. »' },
+      { x: 78, h: 33, texte: 'Mirette : « Le nid ! Si le vent bleu voulait bien aller par là… »' },
       { x: 139.5, h: 18, texte: 'Mirette : « Tu entends la jambe de bois ? Il est tout près. »' },
     ],
     maitres: [{ x: 194, h: 21, dir: -1, qui: 'nelson', present: true, vue: 23 }],

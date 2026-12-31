@@ -105,7 +105,7 @@
         { classe: 'bas', titre: 'Maître Grand-Duc', html: '<p>« Tu es parti chercher la lune, et tu as guéri la mer. »</p><p>« Je n’ai plus grand-chose à t’apprendre, Plumo. Demain, c’est toi qui feras la leçon. »</p>', bouton: 'Moi ?' },
         { classe: 'bas', titre: 'Le Roi Corbeau', html: '<p>« Croâ. J’ai gardé l’entrée tout du long, moi. Personne n’en parle. »</p>', bouton: 'Merci, Corbeau' },
       ],
-      morale: 'Fin du Vol 2. Certaines nuits, on entend encore la baleine chanter.',
+      morale: 'Certaines nuits, on entend encore la baleine chanter.',
       bilan: 'La lune est revenue',
     },
   });

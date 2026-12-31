@@ -85,7 +85,7 @@
         { classe: 'bas', titre: 'Maître Grand-Duc', html: '<p>« Un hibou qui a peur du vide, une chouette tombée du nid, et maintenant un corbeau. Ma classe est au complet ! »</p>', bouton: 'Houuu !' },
         { classe: 'bas', titre: 'Le Roi Corbeau', html: '<p>« Croâ. Je m’assois où ? »</p>', bouton: 'À côté de moi' },
       ],
-      morale: 'Fin. Merci d’avoir volé avec Plumo !',
+      morale: 'Merci d’avoir volé avec Plumo !',
       bilan: 'La lumière est revenue',
     },
   });

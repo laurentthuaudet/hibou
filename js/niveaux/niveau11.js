@@ -1,4 +1,4 @@
-// Niveau 11 : Le Pont du bateau (Vol 3). Mêmes unités que le niveau 1. Le combat est réglé dans moteur.js (PERRO).
+// Niveau 11 : Le Pont du bateau (Vol 3). Mêmes unités que le niveau 1. Le combat est réglé dans perroquet.js (ORDRES).
 (function () {
   const lucioles = [];
   const arc = (x0, h0, x1, h1, s, n) => {
@@ -7,7 +7,7 @@
   arc(6, 1.8, 12.5, 1.8, 0.8, 6); arc(20, 3.9, 27, 3.9, 0.8, 5); arc(34, 2.8, 38, 2.8, 0, 3); arc(40.5, 3.9, 54.5, 3.9, 0, 7);
   arc(63, 5.6, 71, 5.6, -1.4, 5); arc(71.6, 5.6, 79.5, 5.6, -1.4, 5); arc(80, 5.6, 88, 5.6, -1.4, 5);
   arc(103, 4.2, 108, 4.2, 1.2, 4); arc(100.5, -1.2, 109, -1.2, 0, 5); arc(113, 4.2, 118, 4.2, 1.2, 4);
-  arc(132.5, 7, 132.5, 11, 0, 2); arc(137.3, 10, 137.3, 14, 0, 2); arc(132.5, 13, 134, 17, 0, 2); arc(136, 20, 143, 21, 1.4, 6); arc(143.5, 18, 143.5, 8, 0, 6);
+  arc(132.5, 7, 132.5, 11, 0, 2); arc(137.7, 12, 137.7, 28, 0, 7); arc(139, 30, 143, 29.5, 0.6, 3); arc(143.5, 26, 143.5, 8, 0, 6);
 
   (globalThis.NIVEAUX ||= []).push({
     T: 48,
@@ -23,11 +23,11 @@
       // après les cordes : le grand pont et sa cale
       [89, 98, 3, undefined, 'pont'], [98, 117, -2, undefined, 'pont'], [98, 104, 3, 2, 'pont'], [107, 114, 3, 2, 'pont'], [111.4, 114.2, -0.8, -2, 'caisse'], [114.2, 115.6, 0.6, undefined, 'pont'], [115.6, 117, 1.8, undefined, 'pont'], [117, 130, 3, undefined, 'pont'],
       // le grand mât
-      [130, 141.5, 3, undefined, 'pont'], [140, 141.5, 20, 3, 'mat'],
+      [130, 141.5, 3, undefined, 'pont'], [140, 141.5, 28, 3, 'mat'],
       // la proue, où attend le perroquet
       [141.5, 177, 6, undefined, 'pont'], [177, 200, 17, undefined, 'pont'],
     ],
-    branches: [[40, 3, 3], [46, 3, 3], [52, 3, 3], [131, 6, 3], [135.8, 9, 4.2], [131, 12, 3], [135.8, 15, 3], [132, 18, 3], [126.3, 21.5, 2.6]],
+    branches: [[40, 3, 3], [46, 3, 3], [52, 3, 3], [131, 6, 3], [135.8, 9, 4.2], [131, 12, 3], [126.3, 21.5, 2.6]],
     vergues: true, // les plateformes sont en bois de gréement
     fragiles: [],
     // Tonneaux qui roulent : chemin en cases (à plat ou tout droit vers le bas), vitesse, période, décalage
@@ -39,6 +39,9 @@
     canons: [[57.6, 1.6, -1, 17, 4.2, 0], [58.8, 3.6, -1, 10, 4.2, 2.1], [139.4, 9.6, -1, 9, 3.6, 0]],
     // Cordes : [x, h d'attache, longueur, amplitude (radians), période, décalage]
     cordes: [[67, 11, 6.5, 0.7, 3.6, 0], [75.5, 11, 6.5, 0.7, 3.6, Math.PI], [84, 11, 6.5, 0.7, 3.6, 0]],
+    // L'ascenseur à vent du grand mât : sa girouette le fait souffler vers le haut
+    flux: [{ z: [135.6, 139.9, 9.2, 30], dirs: ['b', 'h'], g: 0 }],
+    girouettes: [{ x: 131.8, h: 12, teinte: '#7fd0ff' }],
     // Le pont penche d'un bord à l'autre : on glisse
     roulis: { x0: 89, x1: 130, periode: 7, force: 100 },
     ennemis: [
@@ -48,7 +51,7 @@
       { type: 'matelot', x0: 101, x1: 108.5, h: -2, v: 1.4 },
       { type: 'matelot', x0: 121, x1: 126, h: 3, v: 1.3 },
       { type: 'mouette', x: 135, h: 13.8, ax: 2.6, ah: 0.4, v: 1.1 },
-      { type: 'mouette', x: 137, h: 19.8, ax: 1.6, ah: 0.6, v: 1.3 },
+      { type: 'mouette', x: 137.8, h: 24, ax: 2.6, ah: 0.5, v: 1.1 },
     ],
     lanternes: [{ x: 31, h: 3 }, { x: 60, h: 3 }, { x: 91.5, h: 3 }, { x: 131.8, h: 3 }, { x: 146, h: 6 }],
     plumes: [{ x: 75.5, h: 8.6 }, { x: 99.2, h: -1.1 }, { x: 127.6, h: 22.6 }],
@@ -58,9 +61,10 @@
       { x: 33, h: 1, texte: 'La mèche brûle, puis le boulet part tout droit.' },
       { x: 61, h: 3, texte: 'Saute vers une corde : tu t’y accroches tout seul. Saute encore pour la lâcher.' },
       { x: 94, h: 3, texte: 'Le pont penche ! Et les matelots au sabre ont horreur des fantômes : fais-leur « hou » ({hou}).' },
+      { x: 133.4, h: 12, texte: 'Un ascenseur ! Fais « hou » ({hou}) pour tourner la girouette, entre dans le vent et garde Saut enfoncé.' },
       { x: 149.5, h: 6, texte: 'Un perroquet répète tout ce qu’il entend. Même quand il est en train de voler.' },
     ],
-    boss: { qui: 'perroquet', nom: 'Le perroquet', x0: 153, x1: 177, h: 6, vue: { x: 165, h: 6 } },
+    boss: { qui: 'perroquet', nom: 'Le perroquet', pv: 4, x0: 153, x1: 177, h: 6, vue: { x: 165, h: 6 } },
     cage: { x: 165, h: 13 },
     maitres: [{ x: 172, h: 6, dir: -1, qui: 'nelson', vue: 8 }],
     vide: [[-20, -8], [200, -8]],
@@ -88,10 +92,9 @@
         { classe: 'bas', titre: 'Mirette', html: '<p>« Plumo ! Il m’a mise en cage ! Il disait que j’avais une jolie voix… il voulait juste me la voler ! »</p>', bouton: 'Quoi ?' },
         { classe: 'bas', titre: 'Le perroquet', html: '<p>« Une jolie voix ? Une jolie voix ! Je les ai toutes, moi, les voix. Même celle du capitaine. »</p><p>« Je n’ai plus besoin d’elle. Ni de toi. »</p>', bouton: 'Laisse-la partir !' },
       ],
-      ordres: ['Avec la voix du capitaine : « LES TONNEAUX ! »', 'Avec la voix du capitaine : « FEU ! »', 'Avec la voix du capitaine : « VENT DEBOUT ! »'],
+      ordres: ['Avec la voix du capitaine : « LES TONNEAUX ! »', 'Avec la voix du capitaine : « FEU ! »', 'Avec la voix du capitaine : « VENT DEBOUT ! »', 'Avec la voix du capitaine : « TOUT À LA FOIS ! »'],
       vise: 'Il va plonger ! Hulule ({hou}) : il voudra t’imiter, et il oubliera de voler.',
       etourdi: 'Il s’est emmêlé les ailes : saute-lui dessus !',
-      imite: '« HOU ! » Il t’a répondu ! Hulule encore une fois !',
       fin: [
         { classe: 'bas', titre: 'Mirette', html: '<p>« Il racontait de si belles histoires. Elles étaient toutes volées. »</p><p>« Et toi, tu es venu jusqu’ici avec la tienne. »</p>', bouton: 'On rentre ?' },
         { classe: 'bas', titre: 'Le perroquet', html: '<p>« Pas les plumes ! D’accord, j’avoue tout ! Les histoires, les voix… et le nez du capitaine, aussi. »</p><p>« Il était en or. Il brillait. J’ai craqué. »</p>', bouton: 'Le nez du capitaine ?' },

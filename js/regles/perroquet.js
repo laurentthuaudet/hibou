@@ -4,13 +4,20 @@
   let N; // le niveau chargé
   globalThis.REGLES.quandCharge((m) => { ({ N } = m); });
 
-  // vol -> ordre (tonneaux, canons, puis vent) -> annonce -> plonge -> remonte (une à trois fois) -> on recommence.
-  // Un hululement pendant l'annonce ou le plongeon l'étourdit : il veut l'imiter et oublie de voler. À la fin, il répond une fois.
+  // vol -> ordre (tonneaux ; canons ; vent et tonneaux ; puis tout à la fois) -> annonce -> plonge -> remonte (une à trois fois) -> on recommence.
+  // Un hululement pendant l'annonce ou le plongeon l'étourdit : il veut l'imiter et oublie de voler.
   const PERRO = { etourdi: 4.5, annonce: 1.5, vitesse: 500, hauteur: 46 };
+  // Une ligne par phase : lancers [genre, côté (1 : devant le vent, -1 : l'autre bord)], écart en s, vent, plongeons
+  const ORDRES = [
+    { lancers: [['tonneau', 1], ['tonneau', 1], ['tonneau', 1]], ecart: 1.5, vent: 0, charges: 1 },
+    { lancers: [['boulet', 1], ['boulet', -1], ['boulet', 1], ['boulet', -1]], ecart: 1.35, vent: 0, charges: 2 },
+    { lancers: [['tonneau', 1], ['tonneau', -1], ['tonneau', 1]], ecart: 1.6, vent: 95, charges: 3 },
+    { lancers: [['tonneau', 1], ['boulet', -1], ['tonneau', 1], ['boulet', 1], ['tonneau', -1]], ecart: 1.9, vent: 95, charges: 3 },
+  ];
   function lancer(b, genre, cote, h, v) { const A = N.boss; b.plumes.push({ genre, x: (cote < 0 ? A.x0 + 0.6 : A.x1 - 0.6) * T, y: -(A.h + h) * T, vx: -cote * v, t: 0, tour: 0 }); }
   function houPerroquet(e, dire) {
     const b = e.boss; if (b.etat !== 'annonce' && b.etat !== 'plonge') return;
-    if (b.repond > 0) { b.repond--; e.vx = (e.x < b.x ? -1 : 1) * 380; passer(b, 'annonce'); dire('imite', { x: b.x, y: b.y }); } else { passer(b, 'etourdi'); b.vy = 0; dire('etourdi', { x: b.x, y: b.y }); }
+    passer(b, 'etourdi'); b.vy = 0; dire('etourdi', { x: b.x, y: b.y });
   }
   function majPerroquet(e, yAvant, dt, dire) {
     const A = N.boss, b = e.boss, gauche = A.x0 * T, droite = A.x1 * T, sol = -A.h * T, phase = phaseDe(b), debut = b.t === 0; b.t += dt;
@@ -24,14 +31,15 @@
       case 'ordre': {
         if (debut) dire('ordre', { n: phase });
         vers((gauche + droite) / 2 + Math.sin(b.t * 1.4) * 5 * T, sol - 6.2 * T, 3);
-        const [n, ecart] = [[3, 1.5], [4, 1.35], [3, 1.6]][phase];
-        if (phase === 2) b.vent = b.t > 0.8 ? -b.cote * 95 : 0;
+        const { lancers, ecart, vent, charges } = ORDRES[phase], n = lancers.length;
+        b.vent = b.t > 0.8 ? -b.cote * vent : 0;
         if (b.lancees < n && b.t > 0.7 + b.lancees * ecart) {
-          if (phase === 1) { lancer(b, 'boulet', b.lancees % 2 ? -b.cote : b.cote, 0.55, 330); dire('meche'); } else { lancer(b, 'tonneau', phase === 2 && b.lancees === 1 ? -b.cote : b.cote, 0, 215); dire('tonneau'); }
+          const [genre, bord] = lancers[b.lancees];
+          if (genre === 'boulet') { lancer(b, genre, bord * b.cote, 0.55, 330); dire('meche'); } else { lancer(b, genre, bord * b.cote, 0, 215); dire('tonneau'); }
           b.lancees++;
         }
         if (b.t > 0.7 + n * ecart + 0.6 && !b.plumes.length) { // le pont est dégagé : un seul danger à la fois
-          b.charges = phase + 1; b.repond = phase === 2 ? 1 : 0; passer(b, 'annonce'); }
+          b.charges = charges; passer(b, 'annonce'); }
         break;
       }
       case 'annonce': {
@@ -65,5 +73,5 @@
     b.plumes = b.plumes.filter((q) => q.x > gauche && q.x < droite);
   }
 
-  Object.assign(globalThis.REGLES, { PERRO, houPerroquet, majPerroquet });
+  Object.assign(globalThis.REGLES, { PERRO, ORDRES, houPerroquet, majPerroquet });
 })();

@@ -5,7 +5,7 @@
   globalThis.REGLES.quandCharge((m) => { ({ N } = m); });
 
   const BOSS = { pv: 3, largeur: 38, hauteur: 62, assomme: 4.2 };
-  const phaseDe = (b) => BOSS.pv - b.pv; // 0, 1 ou 2
+  const phaseDe = (b) => b.total - b.pv; // 0 au début, puis une de plus à chaque coup reçu
   const combat = (e) => !!e.boss && e.boss.etat !== 'attente' && e.boss.etat !== 'vaincu';
   function passer(b, etat) { b.etat = etat; b.t = 0; }
 

@@ -206,7 +206,6 @@
       case 'ordre': message(N.textes.ordres[d.n], 2.2); break;
       case 'vise': if (!vue.vise || d.n > 0 && vue.vise < 4) message(N.textes.vise, 2.6); vue.vise = (vue.vise || 0) + 1; break;
       case 'etourdi': vue.secousse = 0.15; eclat(d.x, d.y - 30, 12, { couleur: '#d8432f', plume: true, r: 6, v: 190, g: 160 }); message(N.textes.etourdi, 2.4); break;
-      case 'imite': vue.secousse = 0.15; vue.imite = temps; message(N.textes.imite, 2.2); break;
       case 'tonneauRebond': vue.ecrase = -0.3; eclat(d.x, d.y, 5, { couleur: '#c08a52', r: 4, v: 110, g: 400 }); break;
       case 'tir': eclat(d.x, d.y, 9, { couleur: '#d8d3cc', r: 7, v: 130, g: -30, duree: 0.6 }); break;
       case 'corde': vue.ecrase = -0.15; break;
@@ -358,7 +357,7 @@
     $('boss').hidden = !DV.actif && (!(lutte || soin) || etat !== 'jeu');
     if (soin && $('boss-pv').dataset.pv !== 'b' + e.phase) { $('boss-pv').dataset.pv = 'b' + e.phase; $('boss-pv').innerHTML = [0, 1, 2].map((i) => `<b class="${i < e.phase ? '' : 'vide'}">★</b>`).join(''); }
     if (lutte || soin) $('boss-nom').textContent = soin ? 'La baleine' : N.boss.nom || 'Roi Corbeau';
-    if (lutte && $('boss-pv').childElementCount + '/' + $('boss-pv').dataset.pv !== '3/' + b.pv) { $('boss-pv').dataset.pv = b.pv; $('boss-pv').innerHTML = [0, 1, 2].map((i) => `<i class="${i < b.pv ? '' : 'vide'}"></i>`).join(''); }
+    if (lutte && $('boss-pv').childElementCount + '/' + $('boss-pv').dataset.pv !== b.total + '/' + b.pv) { $('boss-pv').dataset.pv = b.pv; $('boss-pv').innerHTML = Array.from({ length: b.total }, (_, i) => `<i class="${i < b.pv ? '' : 'vide'}"></i>`).join(''); }
     for (const [i, q] of (etat === 'jeu' && !DV.actif && N.repliques || []).entries()) if (!(vue.dites ||= [])[i] && Math.abs(q.x * T - e.x) < 70 && Math.abs(-q.h * T - e.y) < 90) { vue.dites[i] = true; message(q.texte, 5); }
     const s = etat === 'jeu' && !DV.actif && !EP.actif && N.panneaux.find((q) => Math.abs(q.x * T - e.x) < 95 && Math.abs(-q.h * T - e.y) < 150);
     const el = $('panneau'), msg = etat === 'jeu' && vue.message && temps < vue.messageFin;
