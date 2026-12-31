@@ -358,7 +358,11 @@
   function interieurs(c, p, cam, H, visible, t) {
     (N.cavernes || []).forEach(([a, b, bas, haut]) => {
       if (!visible(a * T, (b - a) * T)) return;
-      c.fillStyle = rgb(melange(p.fond, [8, 8, 12], 0.45)); c.fillRect(a * T - 2, -haut * T, (b - a) * T + 4, (haut - bas) * T + 4);
+      const sombre = melange(p.fond, [8, 8, 12], 0.45); c.fillStyle = rgb(sombre);
+      if (N.tempete) { // salles ouvertes sur la nuit : l'ombre gagne peu à peu, sans coupure
+        const g = c.createLinearGradient(a * T, 0, b * T, 0), k = 5 / (b - a); g.addColorStop(0, rgb(sombre, 0)); g.addColorStop(k, rgb(sombre)); g.addColorStop(1 - k, rgb(sombre)); g.addColorStop(1, rgb(sombre, 0)); c.fillStyle = g;
+      }
+      c.fillRect(a * T - 2, -haut * T, (b - a) * T + 4, (haut - bas) * T + 4);
     });
     if (!N.clocher) return;
     const [a, b, bas, haut] = N.clocher, x = a * T, l = (b - a) * T, y0 = -haut * T, y1 = -bas * T;
@@ -396,6 +400,72 @@
     }
     c.globalAlpha = 1;
   }
+  // Grand vent : filets et feuilles qui défilent dans son sens ; ceux d'une girouette ont sa couleur
+  function grandVent(c, f, sens, t, cam, L, H) {
+    const [a, b, bas, haut] = f.z, x0 = a * T, l = (b - a) * T, y0 = -haut * T, h = (haut - bas) * T, [sx, sy] = sens, long = sx ? l : h, large = sx ? h : l;
+    const teinte = f.dirs ? N.girouettes[f.g].teinte : '#dce8f2', n = Math.min(95, Math.round((l * h) / 5600)), v = (f.v || M.P.grandVent) * 0.8;
+    c.strokeStyle = teinte; c.lineCap = 'round'; c.lineWidth = 3.2;
+    for (let i = 0; i < n; i++) {
+      const k = (hasard(i + a) + (t * v * (0.8 + hasard(i + 3) * 0.4)) / long) % 1, w = 12 + hasard(i + 60 + bas) * (large - 24) + Math.sin(k * 8 + i) * 6, s = sx || -sy, u = s > 0 ? k * long : (1 - k) * long;
+      const x = x0 + (sx ? u : w), y = y0 + (sx ? w : u); if (x < cam.x - 60 || x > cam.x + L + 60 || y < cam.y - 60 || y > cam.y + H + 60) continue;
+      c.globalAlpha = Math.min(1, Math.sin(k * Math.PI) * 1.6) * 0.78; c.save(); c.translate(x, y); c.rotate(Math.atan2(-sy, sx));
+      if (i % 4 === 0) { c.fillStyle = f.dirs ? teinte : i % 8 ? '#c98a4b' : '#a9b56a'; c.globalAlpha = Math.min(1, c.globalAlpha * 1.7); ovale(c, 0, 0, 8, 4, Math.sin(t * 7 + i) * 0.9); }
+      else { c.beginPath(); c.moveTo(-34, 0); c.quadraticCurveTo(-8, -7, 18, 0); if (i % 4 === 1) { c.moveTo(9, -7); c.lineTo(18, 0); c.lineTo(9, 7); } c.stroke(); }
+      c.restore();
+    }
+    c.globalAlpha = 1;
+  }
+  function girouette(c, q, a, t) {
+    const x = q.x * T, y = -q.h * T, haut = y - 92; lueur(c, x, haut, 66 + Math.sin(t * 3) * 4, 0.55);
+    c.fillStyle = '#4a4653'; c.fillRect(x - 3.5, haut, 7, 92); c.beginPath(); c.moveTo(x - 17, y); c.lineTo(x + 17, y); c.lineTo(x + 5, y - 13); c.lineTo(x - 5, y - 13); c.fill();
+    c.save(); c.translate(x, haut); c.rotate(a + Math.sin(t * 5) * 0.05); c.fillStyle = q.teinte; c.strokeStyle = '#2a2433'; c.lineWidth = 3; c.lineJoin = 'round';
+    c.beginPath(); c.moveTo(42, 0); c.lineTo(17, -17); c.lineTo(17, -6); c.lineTo(-22, -6); c.lineTo(-36, -16); c.lineTo(-30, 0); c.lineTo(-36, 16); c.lineTo(-22, 6); c.lineTo(17, 6); c.lineTo(17, 17); c.closePath(); c.stroke(); c.fill(); c.restore();
+    c.fillStyle = '#fff6df'; ovale(c, x, haut, 5, 5);
+  }
+  function rafale(c, q, r, t, cam, L) {
+    const [a, b, bas, haut, v] = q, s = Math.sign(v), force = r.souffle ? 1 : r.alerte * 0.55, vite = r.souffle ? 1500 : 420; if (!force) return;
+    c.strokeStyle = r.souffle ? '#f2f7fb' : '#ffd9a0'; c.lineWidth = 3; c.lineCap = 'round';
+    for (let i = 0; i < 46; i++) {
+      const l = (b - a) * T, k = (hasard(i) + (t * vite) / l) % 1, x = (s > 0 ? a * T + k * l : b * T - k * l), y = -(bas + 0.15 + hasard(i + 80) * (haut - bas) * 0.75) * T; if (x < cam.x - 90 || x > cam.x + L + 90) continue;
+      c.globalAlpha = Math.sin(k * Math.PI) * 0.65 * force; if (i % 3) { c.beginPath(); c.moveTo(x - s * 80, y); c.quadraticCurveTo(x - s * 30, y - 8, x, y); c.stroke(); } else { c.fillStyle = '#c98a4b'; ovale(c, x, y, 9, 4, t * 12 + i); }
+    }
+    c.globalAlpha = 1;
+  }
+  function rocher(c, s, p) {
+    const base = melange(PIERRE, p.fond, 0.35), g = c.createLinearGradient(0, s.y, 0, s.y + s.h); g.addColorStop(0, rgb(melange(base, [255, 255, 255], 0.18))); g.addColorStop(1, rgb(base));
+    c.fillStyle = g; c.beginPath(); c.moveTo(s.x - 9, s.y + s.h + 3); c.quadraticCurveTo(s.x - 8, s.y + 14, s.x + 6, s.y); c.lineTo(s.x + s.w - 6, s.y); c.quadraticCurveTo(s.x + s.w + 8, s.y + 16, s.x + s.w + 9, s.y + s.h + 3); c.fill();
+    c.strokeStyle = rgb(melange(base, OMBRE, 0.6)); c.lineWidth = 2.5; c.beginPath(); c.moveTo(s.x + 14, s.y + 12); c.lineTo(s.x + 24, s.y + 30); c.lineTo(s.x + 18, s.y + 46); c.moveTo(s.x + s.w - 14, s.y + 22); c.lineTo(s.x + s.w - 20, s.y + 38); c.stroke();
+    c.fillStyle = rgb(p.herbe); ovale(c, s.x + s.w / 2, s.y + 1, s.w * 0.42, 5);
+  }
+  function plumeSemee(c, x, y, t, i) {
+    lueur(c, x, y - 8, 25, 0.3); c.save(); c.translate(x, y - 5); c.rotate(-1.1 + Math.sin(t * 2.2 + i) * 0.22); c.fillStyle = '#fff4e2'; ovale(c, 0, -10, 5, 15); c.strokeStyle = '#b7a08a'; c.lineWidth = 2; c.beginPath(); c.moveTo(0, 8); c.lineTo(0, -20); c.stroke(); c.restore();
+  }
+  // Le bateau à roues : (x, y) au sol, sous sa poupe ; il roule vers la droite
+  function bateauPirate(c, x, y, t, roule, passagers = true) {
+    const r = (px, ry) => { c.save(); c.translate(px, -ry); c.fillStyle = '#2a1c1a'; ovale(c, 0, 0, ry, ry); c.fillStyle = '#a06a3c'; ovale(c, 0, 0, ry * 0.8, ry * 0.8); c.fillStyle = '#2a1c1a'; ovale(c, 0, 0, ry * 0.62, ry * 0.62); c.rotate(roule / ry); c.strokeStyle = '#c48a52'; c.lineWidth = 5; c.beginPath(); for (let i = 0; i < 4; i++) { const a = (i * Math.PI) / 4; c.moveTo(-Math.cos(a) * ry * 0.72, -Math.sin(a) * ry * 0.72); c.lineTo(Math.cos(a) * ry * 0.72, Math.sin(a) * ry * 0.72); } c.stroke(); c.fillStyle = '#f0b93a'; ovale(c, 0, 0, 6, 6); c.restore(); };
+    c.save(); c.translate(x, y + (roule ? Math.sin(t * 17) * 1.5 : 0));
+    for (const [m, h] of [[190, 185], [320, 150]]) {
+      c.fillStyle = '#6b4629'; c.fillRect(m - 5, -120 - h, 10, h + 20); const g = Math.sin(t * 3 + m) * 6; c.fillStyle = '#4a4266'; c.beginPath(); c.moveTo(m - 50, -108 - h); c.lineTo(m + 46, -108 - h); c.quadraticCurveTo(m + 74 + g, -112 - h / 2, m + 52, -150); c.lineTo(m - 52, -150); c.quadraticCurveTo(m - 22 + g, -112 - h / 2, m - 50, -108 - h); c.fill();
+      if (m === 190) { c.fillStyle = '#efe6d2'; ovale(c, m + 14, -222, 18, 16); c.fillRect(m + 5, -212, 18, 12); c.fillStyle = '#4a4266'; ovale(c, m + 8, -222, 4.5, 5); ovale(c, m + 21, -222, 4.5, 5); }
+    }
+    if (passagers) {
+      hibou(c, 72, -146, { dir: -1, vx: 0, vy: 0, auSol: true, ouvert: 0, battu: 9, marche: 0, clin: t % 3 < 0.12, inquiet: true }, t, MIRETTE, 0.9);
+      c.save(); c.translate(22, -172 + Math.sin(t * 6) * 2); c.scale(-1, 1); c.fillStyle = '#d8432f'; ovale(c, 0, 0, 12, 18); ovale(c, 0, -19, 11, 10); c.fillStyle = '#2f7fd0'; ovale(c, -8, 2, 5, 13, 0.2); c.fillStyle = '#ffd24d'; ovale(c, -8, -4, 4, 5); c.fillStyle = '#fff'; ovale(c, 3, -21, 4.4, 4.4); c.fillStyle = '#1d1a1a'; ovale(c, 4, -21, 2, 2); c.fillStyle = '#efe0b8'; c.beginPath(); c.moveTo(9, -25); c.quadraticCurveTo(21, -21, 12, -10); c.lineTo(8, -15); c.fill(); c.restore();
+    }
+    c.fillStyle = '#7a4a2a'; c.beginPath(); c.moveTo(0, -156); c.lineTo(110, -156); c.lineTo(118, -118); c.lineTo(370, -112); c.quadraticCurveTo(430, -118, 470, -146); c.quadraticCurveTo(445, -46, 372, -34); c.lineTo(34, -34); c.quadraticCurveTo(8, -70, 0, -156); c.fill();
+    c.strokeStyle = '#5a3520'; c.lineWidth = 3; c.beginPath(); for (const v of [-94, -74, -54]) { c.moveTo(14, v); c.lineTo(420, v - 3); } c.stroke(); c.strokeStyle = '#d9a13c'; c.lineWidth = 6; c.beginPath(); c.moveTo(1, -156); c.lineTo(110, -156); c.lineTo(118, -116); c.lineTo(370, -110); c.quadraticCurveTo(430, -116, 468, -144); c.stroke();
+    for (const v of [160, 235, 310]) { c.fillStyle = '#2a1c1a'; ovale(c, v, -84, 12, 12); } c.fillStyle = '#ffd98a'; c.fillRect(28, -138, 22, 25); c.fillRect(64, -138, 22, 25); lueur(c, 57, -126, 80, 0.5);
+    r(68, 32); r(196, 26); r(318, 32); c.restore();
+  }
+  // Tempête : feuilles et longs traits emportés devant tout le paysage
+  function tempete(c, L, H, cam, t) {
+    c.strokeStyle = '#c9d6e6'; c.lineWidth = 1.8; c.lineCap = 'round';
+    for (let i = 0; i < (calme ? 14 : 44); i++) {
+      const z = 0.5 + hasard(i) * 0.7, l = L + 300, x = ((((hasard(i + 40) * 3000 + t * (240 + 260 * z) - cam.x * z) % l) + l) % l) - 150, y = ((((hasard(i + 90) * 1400 + Math.sin(t * 0.8 + i) * 40 - cam.y * z) % H) + H) % H);
+      c.globalAlpha = 0.12 + 0.14 * z; if (i % 4) { c.beginPath(); c.moveTo(x - 70 * z, y + 5); c.quadraticCurveTo(x - 25, y - 9, x, y); c.stroke(); } else { c.globalAlpha *= 1.8; c.fillStyle = '#7f6a58'; ovale(c, x, y, 7 * z, 3.4 * z, t * 5 + i); }
+    }
+    c.globalAlpha = 1;
+  }
   function foudre(c, f, t, haut) {
     if (f.alerte > 0) {
       const r = 30 + f.alerte * 24;
@@ -429,6 +499,8 @@
     const bas = s.epais ? cam.y + H + 10 : s.y + s.h, x0 = Math.max(s.x, cam.x - 60), x1 = Math.min(s.x + s.w, cam.x + L + 60);
     if (s.y > cam.y + H || bas < cam.y - 20) return;
     if (s.aspect === 'baleine' || s.aspect === 'dos') return;
+    if (globalThis.PIRATES?.bois(c, s, cam, H)) return;
+    if (s.aspect === 'rocher') return rocher(c, s, p);
     if (s.aspect === 'pierre') return mur(c, s, p, cam, H, bas);
     const petit = s.w < 4 * T;
     if (N.iles && !s.epais) { // dessous arrondi des îlots flottants
@@ -473,7 +545,7 @@
     if (morte) for (let i = 1; i < 4; i++) { const px = x + (b.w * i) / 4; c.moveTo(px, y + 1); c.lineTo(px + 5, y + 7); c.lineTo(px - 2, y + 16); }
     else { c.moveTo(x + 14, y + 7); c.lineTo(x + b.w * 0.45, y + 8); c.moveTo(x + b.w * 0.55, y + 11); c.lineTo(x + b.w - 16, y + 11); }
     c.stroke();
-    if (!morte) {
+    if (!morte && !N.vergues) {
       c.fillStyle = rgb(p.herbe); c.beginPath(); c.roundRect(x + 5, y - 2, b.w - 10, 6, 3); c.fill();
       if (feuilles) { c.fillStyle = rgb(p.feuille); for (let i = 0; i < b.w / 26; i++) ovale(c, x + 12 + i * 26, y + 19 + hasard(i + b.x) * 5, 8, 4.5, 0.6 - hasard(i) * 1.2); }
     }
@@ -698,6 +770,7 @@
   }
 
   function ennemi(c, m, t) {
+    if (m.type === 'mouette') return globalThis.PIRATES.mouette(c, m, t);
     c.save(); c.translate(m.x, m.y); c.scale(m.dir, 1);
     if (m.type === 'crabe') {
       c.strokeStyle = '#a93c2c'; c.lineWidth = 3; c.lineCap = 'round'; c.beginPath();
@@ -754,6 +827,7 @@
     const [da, db, dbas, dhaut] = N.ventDoux, gagne = e.cloche || e.vaincu;
     c.save(); c.translate(-cam.x, -cam.y);
     interieurs(c, p, cam, H, visible, t);
+    globalThis.PIRATES?.derriere(c, N, visible, t);
     if (!N.ocean) decor.forEach((d) => visible(d.x * T) && arbre(c, d.x * T, -d.h * T, d.g, p));
     // l'école de vol
     if (visible(N.ecole.x * T - 150, 300)) {
@@ -767,6 +841,7 @@
     N.vents.forEach((v) => visible(v[0] * T, 300) && vent(c, v[0], v[1], v[2], v[3], t, M.ventActif(v, e.t) ? 1.5 : v[4] ? 0.12 : 1));
     (N.grandesLanternes || []).forEach((q) => visible(q.x * T) && !(q.avantCloche && gagne) && !(q.apresCloche && !gagne) && grandeLanterne(c, q.x * T, -q.h * T, t, gagne));
     N.souffles.forEach((s) => visible(s[0] * T, (s[1] - s[0]) * T) && bourrasque(c, s, t));
+    N.flux.forEach((f) => visible(f.z[0] * T, (f.z[1] - f.z[0]) * T) && grandVent(c, f, M.sensFlux(f, e.girouettes), t, cam, L, H));
     if (e.vol) vent(c, da, db, dbas + 6, dhaut, t, 0.6);
     // brume au fond des ravins
     for (let k = 0; k < 2; k++) {
@@ -801,10 +876,11 @@
     if (N.ocean) decor.forEach((d) => visible(d.x * T) && corail(c, d.x * T, -d.h * T, d.g, p, t)); // devant l'eau, sinon on ne les voit plus
     M.sols.forEach((s) => visible(s.x, s.w) && sol(c, s, p, cam, H, L));
     const dedans = (x) => N.clocher && x > N.clocher[0] * T - 1 && x < N.clocher[1] * T;
-    M.branches.forEach((b) => visible(b.x, b.w) && buche(c, b, p, { feuilles: !dedans(b.x) }));
+    M.branches.forEach((b) => visible(b.x, b.w) && buche(c, b, p, { feuilles: !dedans(b.x) && !N.vergues }));
     M.cristaux.forEach((b) => visible(b.x, b.w) && cristal(c, b, e.cristaux[b.i], t));
     N.stalactites.forEach((s, i) => visible(s[0] * T) && stalactite(c, M.stalactite(i, e.stal[i]), t));
-    if (M.combat(e)) mur(c, M.herse, p, cam, H, M.herse.y + M.herse.h);
+    if (M.combat(e) && N.boss.qui) { c.fillStyle = '#5e3d24'; for (let k = 0; k < 3; k++) c.fillRect(M.herse.x + 4 + k * 15, -(N.boss.h + 7) * T, 9, 7 * T); c.fillStyle = '#d9a13c'; for (const h of [1, 3.5, 6]) c.fillRect(M.herse.x, -(N.boss.h + h) * T, T, 8); }
+    else if (M.combat(e)) mur(c, M.herse, p, cam, H, M.herse.y + M.herse.h);
     M.trappes.forEach((b) => { // elle pend à sa charnière, puis se rabat quand la lanterne s'allume
       if (!visible(b.x, b.w)) return;
       const k = vue.trappes?.[b.i] ?? (e.lanterne >= b.lanterne ? 1 : 0);
@@ -850,6 +926,8 @@
       c.fillStyle = '#e2603f'; c.beginPath(); c.moveTo(-42, -13); c.quadraticCurveTo(-36, -36, 0, -36); c.quadraticCurveTo(36, -36, 42, -13); c.quadraticCurveTo(0, -5, -42, -13); c.fill();
       c.fillStyle = '#ffeccb'; ovale(c, -18, -22, 7, 5); ovale(c, 6, -27, 8, 5); ovale(c, 25, -18, 5, 4); c.restore();
     });
+    (N.semees || []).forEach(([x, h], i) => visible(x * T) && plumeSemee(c, x * T, -h * T, t, i));
+    N.girouettes.forEach((q, i) => visible(q.x * T) && girouette(c, q, vue.caps?.[i] ?? M.cap(i, e.girouettes), t));
     N.panneaux.forEach((s) => {
       if (!visible(s.x * T)) return;
       const x = s.x * T, y = -s.h * T; c.fillStyle = '#6d4a2e'; c.fillRect(x - 3, y - 34, 6, 36);
@@ -876,20 +954,24 @@
       lueur(c, x, y, 21 + Math.sin(t * 4 + i) * 3); c.fillStyle = '#fffbe0'; ovale(c, x, y, 4, 4);
     });
     N.plumes.forEach((q, i) => !e.plumes[i] && visible(q.x * T) && plumeDoree(c, q.x * T, -q.h * T, t));
-    N.ennemis.forEach((_, i) => { if (!e.morts[i]) { const m = M.place(e, i); if (!visible(m.x)) return; const f = e.fuite[i]; if (m.type === 'baudroie') return baudroie(c, m, t, f > 0); if (f > 0) { c.globalAlpha = f > 3.8 ? (f - 3.8) / 0.7 : f < 0.6 ? 0.5 : 0; m.y -= f > 1 ? (4.5 - f) * 260 : 0; if (c.globalAlpha > 0) ennemi(c, m, t); c.globalAlpha = 1; } else ennemi(c, m, t); } });
+    N.ennemis.forEach((_, i) => { if (!e.morts[i]) { const m = M.place(e, i); if (!visible(m.x)) return; const f = e.fuite[i];
+      if (m.type === 'matelot' || m.type === 'sabreur') return globalThis.PIRATES.rat(c, m, t, m.type === 'sabreur', f > 0); if (m.type === 'baudroie') return baudroie(c, m, t, f > 0); if (f > 0) { c.globalAlpha = f > 3.8 ? (f - 3.8) / 0.7 : f < 0.6 ? 0.5 : 0; m.y -= f > 1 ? (4.5 - f) * 260 : 0; if (c.globalAlpha > 0) ennemi(c, m, t); c.globalAlpha = 1; } else ennemi(c, m, t); } });
     N.eclairs.forEach((_, i) => { const f = M.eclair(i, e.t); if (!e.cloche && visible(f.x)) foudre(c, f, t, cam.y); });
     if (N.cloche && visible(N.cloche.x * T)) cloche(c, vue.cloche, e.cloche, t);
-    if (N.mirette) {
+    if (vue.mirette) {
       const m = vue.mirette;
-      hibou(c, m.x, m.y, { dir: m.dir, vx: m.vx, vy: 0, auSol: m.auSol, ouvert: m.auSol ? 0 : 1, battu: m.auSol ? 9 : (t * 1.0) % 0.45, marche: t * 14, clin: t % 2.9 < 0.12, inquiet: !e.cloche }, t, MIRETTE, 0.82);
+      hibou(c, m.x, m.y, { dir: m.dir, vx: m.vx, vy: 0, auSol: m.auSol, ouvert: m.auSol ? 0 : 1, battu: m.auSol ? 9 : (t * 1.0) % 0.45, marche: t * 14, clin: t % 2.9 < 0.12, inquiet: !e.cloche && !N.compagne }, t, MIRETTE, 0.82);
     }
     for (const q of N.maitres) if (visible(q.x * T) && !(q.avantCloche && gagne) && !(q.apresCloche && !gagne)) {
       if (q.qui === 'baleine') { const u = M.hoquet(e.t); grandeBaleine(c, q.x * T, -q.h * T, t, e.fini ? borne(vue.salut * 1.4, 0, 1) : 0, e.fini ? 0.5 + 0.5 * Math.sin(t * 1.6) : u !== null && u >= 0 ? borne(1.6 - u, 0, 1) : 0); continue; }
+      if (q.qui === 'nelson') { if (vue.depart || q.present) { const k = q.present ? 1 : borne(vue.depart / 1.6, 0, 1); globalThis.PIRATES.nelson(c, (q.x + 4 * (1 - k)) * T, -q.h * T, t, { pas: k < 1 ? t * 9 : 0 }); } continue; }
+      if (q.qui === 'bateau') { const d = Math.max(0, (vue.depart || 0) - 0.3), fuite = 60 * d * d; if (fuite < 2600) bateauPirate(c, q.x * T + fuite, -q.h * T, t, fuite); continue; }
       if (q.qui === 'corbeau') { corbeau(c, q.x * T, -q.h * T, { dir: q.dir, etat: 'pose', roi: true, ouvert: vue.salut > 0.3 }, t, 1.15); continue; }
       const petite = q.qui === 'mirette';
       hibou(c, q.x * T, -q.h * T, { dir: q.dir, vx: 0, vy: 0, auSol: true, ouvert: vue.salut, battu: 9, marche: 0, clin: t % 4.3 < 0.13 }, t, petite ? MIRETTE : GRAND_DUC, petite ? 0.82 : 1.75);
     }
-    if (e.boss && e.boss.etat !== 'attente' || e.boss && !gagne) {
+    globalThis.PIRATES?.devant(c, N, e, visible, t, vue);
+    if (e.boss && !N.boss.qui && (e.boss.etat !== 'attente' || !gagne)) {
       const b = e.boss, etat = { attente: 'pose', perche: 'vol', plumes: 'vol', annonce: 'vol', charge: 'charge', assomme: 'assomme', touche: 'vol', vaincu: 'pose' }[b.etat];
       if (!(gagne && visible(N.maitres[0].x * T))) corbeau(c, b.x + (b.etat === 'annonce' ? Math.sin(t * 60) * 3 : 0), b.y + (b.etat === 'charge' ? -6 : 0), { dir: b.dir, etat, roi: true, ombre: b.ombre }, t, 1.15);
       b.plumes.forEach((q) => plumeNoire(c, q, t, -N.boss.h * T));
@@ -913,11 +995,14 @@
 
   globalThis.DESSIN = {
     charger,
-    outils: { hibou, lueur, ovale, etoile, MIRETTE }, // pour les pages d'essai
+    outils: { hibou, lueur, ovale, etoile, bateauPirate, MIRETTE, GRAND_DUC }, // pour pirates.js, duel-vue.js et epilogue.js
     rendre(c, L, H, cam, e, vue, t) {
       const p = palette(borne((cam.x + L / 2) / (N.finX * T), 0, 1), vue.eclaircie);
-      fond(c, L, H, cam, p, t, e, vue.eclaircie); nuages(c, L, H, cam, p, t); pluie(c, L, H, cam, p.pluie, t); neige(c, L, H, cam, p.neige, t); // derrière le décor : il ne pleut ni sous terre ni dans le clocher
-      monde(c, L, H, cam, e, vue, t, p);
+      const loin = N.roule ? { x: cam.x + t * N.roule, y: cam.y } : cam; // le bateau avance : seul le paysage défile
+      fond(c, L, H, loin, p, t, e, vue.eclaircie); nuages(c, L, H, loin, p, t); pluie(c, L, H, cam, p.pluie, t); neige(c, L, H, cam, p.neige, t); if (N.tempete) tempete(c, L, H, cam, t); // derrière le décor : il ne pleut ni sous terre ni dans le clocher
+      c.save(); if (vue.penche) { c.translate(L / 2, H * 0.62); c.rotate(vue.penche * 0.035); c.scale(1.05, 1.05); c.translate(-L / 2, -H * 0.62); }
+      monde(c, L, H, cam, e, vue, t, p); c.restore();
+      N.rafales.forEach((q, i) => { c.save(); c.translate(-cam.x, -cam.y); rafale(c, q, M.rafale(i, e.t), t, cam, L); c.restore(); });
       if (N.noir) obscurite(c, L, H, cam, e, vue, t);
       if (vue.eclat > 0) { c.fillStyle = `rgba(225,242,255,${vue.eclat})`; c.fillRect(0, 0, L, H); }
     },

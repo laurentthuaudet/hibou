@@ -1,5 +1,7 @@
 // Boucle, commandes, caméra et interface.
 (function () {
+  const J = globalThis.POURSUITE, JV = globalThis.POURSUITE_VUE; // niveau 10 : poursuite en vol
+  const DV = globalThis.DUEL_VUE, EP = globalThis.EPILOGUE; // niveau 12 : duel musical, puis retour à la maison
   const NIVEAUX = globalThis.NIVEAUX, M = globalThis.MOTEUR, T = M.T, S = globalThis.SON;
   const $ = (id) => document.getElementById(id);
   const toile = $('scene'), c = toile.getContext('2d');
@@ -12,6 +14,7 @@
   const VOLUMES = [
     { nom: 'Le Premier Envol', niveaux: [0, 1, 2, 3], resume: 'Plumo est un jeune hibou qui ne sait pas voler. Cette nuit, le vent a emporté son professeur, Maître Grand‑Duc. Une leçon après l’autre, il va falloir apprendre à se servir de ses ailes.' },
     { nom: 'L’Océan d’étoiles', niveaux: [4, 5, 6, 7], resume: 'Plumo sait voler, mais cette nuit la lune a disparu et la mer est montée jusqu’aux étoiles. Là-dessous, les ailes ne servent plus à rien : il va falloir apprendre à nager. Et qui peut bien avoir le hoquet, tout au fond ?' },
+    { nom: 'Le Vent des pirates', niveaux: [8, 9, 10, 11], resume: 'Mirette est partie voir un perroquet pirate, et elle n’est pas rentrée. Dehors il fait très sombre, et le vent souffle dans tous les sens. Plumo va devoir apprendre à s’en servir.' },
   ];
   // Progression gardée par le navigateur, par niveau : terminé, plumes dorées trouvées, record de lucioles
   const CLE = 'hibou.progression';
@@ -19,12 +22,12 @@
   try { const lu = JSON.parse(localStorage.getItem(CLE)); if (lu && typeof lu === 'object') progression = lu; } catch {}
   const acquis = (n) => {
     const a = progression[n + 1] || {};
-    return { fini: a.fini === true, plumes: Array.isArray(a.plumes) ? a.plumes : [], lucioles: Number(a.lucioles) || 0 };
+    return { fini: a.fini === true, plumes: Array.isArray(a.plumes) ? a.plumes : [], lucioles: Number(a.lucioles) || 0, duel: a.duel === true };
   };
   function retenir(fini) {
     if (N.essai) return;
     const a = acquis(numero);
-    progression[numero + 1] = { fini: a.fini || fini, plumes: N.plumes.map((_, i) => i).filter((i) => e.plumes[i] || a.plumes.includes(i)), lucioles: Math.max(a.lucioles, e.nbLucioles) };
+    progression[numero + 1] = { fini: a.fini || fini, plumes: N.plumes.map((_, i) => i).filter((i) => e.plumes[i] || a.plumes.includes(i)), lucioles: Math.max(a.lucioles, e.nbLucioles), ...(a.duel || e.duel ? { duel: true } : {}) };
     try { localStorage.setItem(CLE, JSON.stringify(progression)); } catch {} // navigation privée : on joue sans sauvegarde
   }
 
@@ -45,9 +48,11 @@
   addEventListener('resize', taille); taille();
 
   function nouvelle(n = numero) {
-    numero = n; N = M.charger(NIVEAUX[n]); globalThis.DESSIN.charger();
-    e = M.creer();
-    vue = { ouvert: 0, marche: 0, ecrase: 0, champignon: 0, salut: 0, secousse: 0, particules: [], cloche: 0, eclaircie: 0, eclat: 0, foudre: [], lune: N.baleine && { x: N.baleine.lune.x * T, y: -N.baleine.lune.h * T }, mirette: N.mirette && { x: N.mirette.x * T, y: -N.mirette.h * T, vx: 0, dir: -1, auSol: true } };
+    numero = n; N = M.charger(NIVEAUX[n]); DV.fermer(); EP.fermer(); document.body.classList.remove('duel');
+    if (N.poursuite) { J.charger(N); JV.charger(); e = J.creer(); } else { globalThis.DESSIN.charger(); e = M.creer(); }
+    document.body.classList.toggle('poursuite', !!N.poursuite);
+    vue = { ouvert: 0, marche: 0, ecrase: 0, champignon: 0, salut: 0, secousse: 0, particules: [], cloche: 0, eclaircie: 0, eclat: 0, foudre: [], rafales: [], lune: N.baleine && { x: N.baleine.lune.x * T, y: -N.baleine.lune.h * T }, mirette: N.mirette && { x: N.mirette.x * T, y: -N.mirette.h * T, vx: 0, dir: -1, auSol: true } };
+    if (N.compagne) vue.mirette = { x: e.x - 62, y: e.y, vx: 0, dir: 1, auSol: true };
     document.title = N.nom;
     regard = null;
     cam = { x: e.x - L * 0.42, y: e.y - hautVue() * 0.62 };
@@ -62,9 +67,10 @@
   }
   const majSon = () => { $('btn-son').textContent = S.coupe ? 'Son coupé' : 'Son activé'; };
   // Espaces insécables de la ponctuation française
-  const typo = (s) => s.replace(/« /g, '«\u00a0').replace(/ ([»?!:])/g, '\u00a0$1').replace('{bas}', auDoigt ? 'Piqué' : 'la flèche du bas (ou S)').replace('{hou}', auDoigt ? 'Hou' : 'E');
+  const typo = (s) => s.replace(/« /g, '«\u00a0').replace(/ ([»?!:])/g, '\u00a0$1').replace('{bas}', auDoigt ? 'Piqué' : 'la flèche du bas (ou S)').replace('{hou}', auDoigt ? 'Hou' : 'E').replace('{chasse}', auDoigt ? 'Les flèches pour voler dans tous les sens, Hou pour hululer.' : 'Flèches pour voler dans tous les sens (Espace monte aussi), E pour hululer.');
   const auDoigt = matchMedia('(pointer: coarse)').matches;
-  function carte({ titre, html, bouton, classe = '', puis, choix = [] }) {
+  function carte({ titre, html, bouton, classe = '', puis, choix = [], depart }) {
+    if (depart) vue.part = true; // le bateau s'en va quand cette carte s'affiche
     etat = 'carte'; suite = puis; suites = choix.map((q) => q[1]);
     $('carte-autres').replaceChildren(...choix.map(([texte, action], i) => {
       const b = document.createElement('button'); b.type = 'button'; b.disabled = !action; b.dataset.choix = i; b.textContent = typo(texte); b.addEventListener('click', () => valider(i)); return b;
@@ -84,11 +90,12 @@
   const dialogue = (pages, fin) => { const [p, ...r] = pages; carte({ ...p, puis: r.length ? () => dialogue(r, fin) : fin }); };
 
   // Dialogue pendant lequel la caméra reste sur quelqu'un (fermer une carte remet `regard` à zéro)
-  const regarder = ([p, ...r], qui) => { carte({ ...p, puis: r.length ? () => regarder(r, qui) : undefined }); regard = qui; };
+  const regarder = ([p, ...r], qui, fin) => { carte({ ...p, puis: r.length ? () => regarder(r, qui, fin) : fin }); regard = qui; };
 
   function titre() {
     if (NIVEAUX[0].essai) { commencer(0); return; } // zone d'essai : pas d'accueil
-    const toutFini = NIVEAUX.every((_, n) => acquis(n).fini), repris = NIVEAUX.some((_, n) => acquis(n).fini || acquis(n).plumes.length);
+    const toutFini = acquis(NIVEAUX.length - 1).fini, complet = NIVEAUX.every((_, n) => acquis(n).fini), // histoire terminée ; tous les niveaux faits
+      repris = NIVEAUX.some((_, n) => acquis(n).fini || acquis(n).plumes.length);
     // On reprend après le niveau terminé le plus avancé ; s'il n'y a rien après, au premier niveau manquant
     const apres = NIVEAUX.findLastIndex((_, n) => acquis(n).fini) + 1;
     const prochain = apres < NIVEAUX.length ? apres : Math.max(0, NIVEAUX.findIndex((_, n) => !acquis(n).fini));
@@ -97,9 +104,9 @@
     nouvelle(decor); $('hud').hidden = true; document.title = NOM;
     carte({
       classe: 'titre', titre: NOM,
-      html: `<p class="sous-titre">${toutFini ? 'Fin du Vol 2' : `Vol ${iv + 1} : ${v.nom}`}</p><p>${toutFini ? 'La Grande Lanterne brille, la lune est à sa place et la mer dort. Il reste peut-être des plumes dorées à retrouver…' : v.resume}</p>
+      html: `<p class="sous-titre">${toutFini ? 'Tout le monde est rentré' : `Vol ${iv + 1} : ${v.nom}`}</p><p>${toutFini ? 'Maître Grand-Duc est à l’école, la lune est dans le ciel, Mirette est à la maison et le capitaine a retrouvé son nez. Il reste peut-être des plumes dorées à dénicher…' : v.resume}</p>
         <p class="touches">${auDoigt ? 'Les flèches pour marcher, Saut pour sauter.' : 'Flèches ou Q / D pour marcher, Espace pour sauter.<br>Échap pour la pause, M pour le son.'}</p>`,
-      bouton: toutFini ? 'Rejouer le début' : repris ? `Continuer : niveau ${prochain + 1}` : 'Partir à sa recherche', puis: () => commencer(prochain),
+      bouton: complet ? 'Rejouer le début' : repris ? `Continuer : niveau ${prochain + 1}` : 'Partir à sa recherche', puis: () => commencer(prochain),
       choix: VOLUMES.map((v, i) => [`Vol ${i + 1} : ${v.nom}${v.niveaux.length ? '' : ' (bientôt)'}`, v.niveaux.length ? () => volume(i) : null])
         .concat(globalThis.INSTALLATION.mode ? [['Installer l’application', installer]] : []),
     });
@@ -112,7 +119,7 @@
       classe: 'titre volume', titre: `Vol ${i + 1}`, html: `<p class="sous-titre">${v.nom}</p><p>${v.resume}</p>`, bouton: 'Retour', puis: titre,
       choix: v.niveaux.map((n) => {
         const q = NIVEAUX[n], a = acquis(n);
-        return [`${n + 1}. ${q.nom}${a.fini ? ' ✓' : ''}\nPlumes ${a.plumes.length} / ${q.plumes.length}, lucioles ${a.lucioles} / ${q.lucioles.length}`, () => commencer(n)];
+        return [`${n + 1}. ${q.nom}${a.fini ? ' ✓' : ''}\nPlumes ${a.plumes.length} / ${q.plumes.length}, lucioles ${Math.min(a.lucioles, q.lucioles.length)} / ${q.lucioles.length}`, () => commencer(n)];
       }),
     });
   }
@@ -124,14 +131,25 @@
   addEventListener('installation-change', () => { if (etat === 'carte' && $('voile').className === 'titre') titre(); });
   function commencer(n) {
     nouvelle(n); $('hud').hidden = false;
+    if (N.duel && acquis(n).duel) { // on a déjà atteint le capitaine : pas besoin de refaire tout le bateau
+      carte({ titre: N.nom, html: '<p>Tu connais déjà le chemin jusqu’au capitaine.</p>', bouton: 'Aller droit au duel', puis: ouvrirDuel, choix: [['Partir du début', () => dialogue(N.textes.debut)], ['Menu', titre]] }); return;
+    }
     if (N.textes.debut) dialogue(N.textes.debut);
   }
+  function ouvrirDuel() {
+    vue.message = null; document.body.classList.add('duel'); majTactile();
+    DV.ouvrir({ carte, menu: titre, message: (texte) => message(texte, 2.4), gagne: () => dialogue(N.textes.gagne, epilogue) });
+  }
+  function epilogue() { DV.fermer(); document.body.classList.remove('duel'); $('hud').hidden = true; $('tactile').hidden = true; vue.message = null; e.fini = true; EP.ouvrir(fin); }
   function pause() {
-    if (etat !== 'jeu') return;
+    if (etat !== 'jeu' || EP.actif) return;
+    if (DV.actif) { DV.pause(); return; }
     carte({ titre: 'Pause', html: '<p>Plumo se lisse les plumes.</p>', bouton: 'Reprendre', choix: [['Recommencer le niveau', () => commencer(numero)], ['Menu', titre]] });
   }
   // Le bouton Piqué n'apparaît qu'une fois la leçon apprise
-  const majTactile = () => { document.querySelector('[data-t=bas]').hidden = e.lecon < 4; document.querySelector('[data-t=hou]').hidden = e.lecon < 5; };
+  const majTactile = () => { $('tactile').hidden = !auDoigt; document.querySelector('[data-t=bas]').hidden = e.lecon < 4; document.querySelector('[data-t=hou]').hidden = e.lecon < 5;
+    for (const [a, texte, nom] of N.poursuite ? [['saut', '▲', 'Monter'], ['bas', '▼', 'Descendre']] : [['saut', 'Saut', 'Saut'], ['bas', 'Piqué', 'Piqué']]) { const b = document.querySelector(`[data-t=${a}]`); b.textContent = texte; b.setAttribute('aria-label', nom); }
+  };
   const duree = (s) => `${Math.floor(s / 60)} min ${String(Math.floor(s % 60)).padStart(2, '0')} s`;
 
   // ---------- Événements du moteur ----------
@@ -180,19 +198,42 @@
       case 'lune': eclat(N.baleine.lune.x * T, -N.baleine.lune.h * T, 26, { lumiere: true, r: 8, v: 300, g: 0, duree: 1.4 }); dialogue(N.textes.lune); break;
       case 'echo': eclat(d.x, d.y, 14, { lumiere: true, r: 6, v: 200, g: 0, duree: 0.9 }); if (d.n < 3) message(`${d.n} écho${d.n > 1 ? 's' : ''} sur 3`, 2.5); break;
       case 'peur': vue.secousse = 0.7; vue.peur = temps; vue.message = null; setTimeout(() => etat === 'jeu' && dialogue(N.textes.peur), 1000); break;
+      case 'girouette': vue.secousse = 0.08; eclat(d.x, d.y, 14, { lumiere: true, r: 5, v: 170, g: 0, duree: 0.7 }); break;
+      case 'emporte': vue.ecrase = -0.2; eclat(e.x, e.y - 16, 5, { couleur: '#dfe9ee', plume: true, r: 5, v: 110, g: 40 }); break;
       case 'porte': vue.secousse = 0.1; bulles(d.x, d.y, 8); break;
       case 'brise': eclat(d.x, d.y - 6, 10, { couleur: '#c2ecf6', r: 5, v: 190, g: 600, duree: 0.6 }); break;
-      case 'boss': regarder(N.textes.boss, { x: 128, h: N.boss.h }); break;
+      case 'boss': regarder(N.textes.boss, N.boss.vue || { x: 128, h: N.boss.h }); break;
+      case 'ordre': message(N.textes.ordres[d.n], 2.2); break;
+      case 'vise': if (!vue.vise || d.n > 0 && vue.vise < 4) message(N.textes.vise, 2.6); vue.vise = (vue.vise || 0) + 1; break;
+      case 'etourdi': vue.secousse = 0.15; eclat(d.x, d.y - 30, 12, { couleur: '#d8432f', plume: true, r: 6, v: 190, g: 160 }); message(N.textes.etourdi, 2.4); break;
+      case 'imite': vue.secousse = 0.15; vue.imite = temps; message(N.textes.imite, 2.2); break;
+      case 'tonneauRebond': vue.ecrase = -0.3; eclat(d.x, d.y, 5, { couleur: '#c08a52', r: 4, v: 110, g: 400 }); break;
+      case 'tir': eclat(d.x, d.y, 9, { couleur: '#d8d3cc', r: 7, v: 130, g: -30, duree: 0.6 }); break;
+      case 'corde': vue.ecrase = -0.15; break;
       case 'ombre': message(N.textes.ombre, 5); break;
       case 'bouclier': message('Son ombre te repousse. Hulule d’abord ({hou}) !', 3); break;
       case 'dissipe': eclat(d.x, d.y, 22, { couleur: '#3a2f55', r: 9, v: 260, g: 0, duree: 0.8 }); break;
       case 'frein': vue.secousse = 0.15; eclat(d.x, d.y - 20, 8, { couleur: '#2a3245', plume: true, r: 6, v: 160 }); break;
       case 'choc': vue.secousse = 0.4; eclat(d.x, d.y - 40, 16, { couleur: '#8b8478', r: 6, v: 240, g: 500, duree: 0.8 }); if (!e.boss.ombre) message(auDoigt ? 'Il est assommé : Piqué !' : 'Il est assommé : saute et pique !', 2.5); break;
-      case 'bossTouche': vue.secousse = 0.35; eclat(d.x, d.y, 26, { couleur: '#2a3245', plume: true, r: 8, v: 300, g: 160, duree: 1.2 }); vue.message = null; break;
-      case 'vaincu': vue.secousse = 0.5; vue.message = null; eclat(d.x, d.y, 40, { lumiere: true, r: 8, v: 360, g: 0, duree: 1.6 }); setTimeout(() => { if (etat !== 'jeu') return; if (e.boss) regarder(N.textes.vaincu, { x: e.boss.x / T, h: N.boss.h }); else dialogue(N.textes.vaincu); }, 1100); break;
+      case 'bossTouche': vue.secousse = 0.35; eclat(d.x, d.y, 26, { couleur: N.boss.qui ? '#d8432f' : '#2a3245', plume: true, r: 8, v: 300, g: 160, duree: 1.2 }); vue.message = null; break;
+      case 'vaincu': vue.secousse = 0.5; vue.message = null; eclat(d.x, d.y, 40, { lumiere: true, r: 8, v: 360, g: 0, duree: 1.6 }); if (N.finBoss) break; setTimeout(() => { if (etat !== 'jeu') return; if (e.boss) regarder(N.textes.vaincu, { x: e.boss.x / T, h: N.boss.h }); else dialogue(N.textes.vaincu); }, 1100); break;
       case 'cloche': vue.cloche = 1; vue.secousse = 0.5; eclat(N.cloche.x * T, -N.cloche.h * T + 60, 30, { lumiere: true, r: 8, v: 320, g: 0, duree: 1.4 }); setTimeout(() => etat === 'jeu' && regarder(N.textes.cloche, N.cloche), 900); break;
       case 'rencontre': regarder(N.textes.rencontre, N.maitres[0]); break;
+      case 'nez': vue.secousse = 0.1; eclat(d.x, d.y, 24, { lumiere: true, r: 7, v: 220, g: 0, duree: 1 }); carte(N.textes.nez); break;
+      case 'sansNez': message(N.textes.sansNez, 4); break;
+      case 'duel': retenir(false); regarder(N.textes.duel, N.maitres[0], ouvrirDuel); break;
       case 'fin': fin(); break;
+    }
+  }
+  function direPoursuite(nom, d) {
+    JV.evenement(e, nom, d);
+    switch (nom) {
+      case 'luciole': case 'blesse': hud(); break;
+      case 'plume': hud(); retenir(false); break;
+      case 'section': hud(); message(N.poursuite.sections[d].texte, 3.2); break;
+      case 'replique': message(d, 3.4); break;
+      case 'perdu': hud(); message('Aïe ! Retour à la dernière lanterne…', 2.6); vue.reprise = 1.3; break;
+      case 'fini': vue.message = null; fin(); break;
     }
   }
   function fin() {
@@ -200,12 +241,14 @@
     retenir(true);
     const dernier = N.essai || VOLUMES.some((v) => v.niveaux.at(-1) === numero);
     const pl = e.plumes.filter(Boolean).length;
-    setTimeout(() => dialogue([
-      ...N.textes.fin,
-      { titre: N.textes.bilan, html: `<p>${N.textes.morale}</p>
+    const bilan = { titre: N.textes.bilan, html: `<p>${N.textes.morale}</p>
         <dl><dt>Lucioles</dt><dd>${e.nbLucioles} / ${N.lucioles.length}</dd><dt>Plumes dorées</dt><dd>${pl} / ${N.plumes.length}</dd><dt>Chutes</dt><dd>${e.chutes}</dd><dt>Temps</dt><dd>${duree(e.chrono)}</dd></dl>
-        ${pl < N.plumes.length ? '<p class="touches">Des plumes dorées t’attendent encore, souvent en revenant sur tes pas.</p>' : ''}`, bouton: dernier ? 'Retour au menu' : 'Niveau suivant', choix: [['Rejouer', () => commencer(numero)]] },
-    ], () => (dernier ? titre() : commencer(numero + 1))), 1600);
+        ${pl < N.plumes.length ? '<p class="touches">Des plumes dorées t’attendent encore, ' + (N.poursuite ? 'dans les creux entre les branches' : 'souvent en revenant sur tes pas') + '.</p>' : ''}`, bouton: dernier ? 'Retour au menu' : 'Niveau suivant', choix: [['Rejouer', () => commencer(numero)]], puis: () => (dernier ? titre() : commencer(numero + 1)) };
+    if (EP.actif) { // le bateau repart, « Fin » s'affiche, puis le bilan de toute l'histoire
+      const plumes = NIVEAUX.reduce((s, q, n) => s + acquis(n).plumes.length, 0), total = NIVEAUX.reduce((s, q) => s + q.plumes.length, 0);
+      bilan.html += `<p>Dans toute l’histoire : ${plumes} plumes dorées sur ${total}. ${plumes === total ? 'Toutes ! Bravo !' : ''} Merci d’avoir volé avec Plumo.</p>`;
+      dialogue(N.textes.fin, () => { etat = 'fin'; const ici = e; setTimeout(() => e === ici && carte(bilan), 5200); });
+    } else setTimeout(() => dialogue([...N.textes.fin, bilan], bilan.puis), 1600);
   }
 
   // ---------- Commandes ----------
@@ -214,6 +257,7 @@
     if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
     if (ev.code === 'Escape' || ev.code === 'KeyP') { if (!ev.repeat) etat === 'jeu' ? pause() : valider(); return; }
     if (ev.key.toLowerCase() === 'm') { if (!ev.repeat) { S.basculer(); majSon(); } return; }
+    if (DV.actif && etat === 'jeu') { const q = DV.TOUCHES[ev.code]; if (q) { ev.preventDefault(); if (!ev.repeat) DV.toucher(q, ev.timeStamp); } return; } // instant exact de l'appui
     const a = TOUCHES[ev.code];
     if (etat === 'carte') {
       if (ev.code === 'Space' || ev.code === 'Enter') { ev.preventDefault(); if (!ev.repeat) valider(Number(document.activeElement?.dataset.choix ?? -1)); }
@@ -239,7 +283,7 @@
   if (auDoigt) { $('tactile').hidden = false; document.body.classList.add('au-doigt'); }
   document.querySelectorAll('#tactile button').forEach((b) => {
     const a = b.dataset.t;
-    b.addEventListener('pointerdown', (ev) => { ev.preventDefault(); tenu[a] = true; if (a === 'saut') appui = true; if (a === 'bas') bas = true; if (a === 'hou') hou = true; b.classList.add('actif'); });
+    b.addEventListener('pointerdown', (ev) => { ev.preventDefault(); if (DV.actif) { b.classList.add('actif'); if (etat === 'jeu') DV.toucher({ gauche: 'g', droite: 'd', hou: 'h' }[a], ev.timeStamp); return; } tenu[a] = true; if (a === 'saut') appui = true; if (a === 'bas') bas = true; if (a === 'hou') hou = true; b.classList.add('actif'); });
     for (const n of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(n, () => { tenu[a] = false; b.classList.remove('actif'); });
     b.addEventListener('contextmenu', (ev) => ev.preventDefault());
   });
@@ -247,6 +291,10 @@
   // ---------- Boucle ----------
   const DT = 1 / 120;
   function simuler() {
+    if (N.poursuite) {
+      if (e.perdu) { if ((vue.reprise -= DT) <= 0) { e = J.reprendre(e); JV.charger(); hud(); } } else J.avancer(e, { dir: (tenu.droite ? 1 : 0) - (tenu.gauche ? 1 : 0), haut: tenu.saut, bas: tenu.bas, hou }, DT, direPoursuite);
+      appui = bas = hou = false; return;
+    }
     M.avancer(e, { dir: (tenu.droite ? 1 : 0) - (tenu.gauche ? 1 : 0), saut: tenu.saut, appui, bas, basTenu: tenu.bas, hou }, DT, dire);
     appui = bas = hou = false;
     N.eclairs.forEach((_, i) => {
@@ -254,18 +302,30 @@
       if (f.frappe && !vue.foudre[i] && !e.cloche && Math.abs(f.x - e.x) < L * 0.8) { S.jouer('tonnerre'); vue.eclat = calme ? 0 : 0.16; }
       vue.foudre[i] = f.frappe;
     });
+    N.rafales.forEach((q, i) => {
+      const r = M.rafale(i, e.t), v = vue.rafales[i] || {}, dedans = e.x > (q[0] - 4) * T && e.x < (q[1] + 2) * T && e.y < -q[2] * T + 60;
+      if (dedans && r.alerte > 0 && !v.alerte) S.jouer('rafaleAlerte');
+      if (dedans && r.souffle && !v.souffle) { S.jouer('rafale'); vue.secousse = Math.max(vue.secousse, 0.12); }
+      vue.rafales[i] = { alerte: r.alerte > 0, souffle: r.souffle };
+    });
   }
   function animer(dt) {
     temps += dt;
+    if (N.poursuite) { if (e.fini) J.pendre(e, dt); JV.animer(dt, tenu.bas && !e.fini); return; }
+    vue.penche = (vue.penche || 0) + (M.penche(e) - (vue.penche || 0)) * Math.min(1, 3 * dt);
     vue.trappes = M.trappes.map((s, i) => { const but = e.lanterne >= s.lanterne ? 1 : 0; return Math.min(but, (vue.trappes?.[i] ?? but) + dt * 3.2); });
-    vue.ouvert += ((!e.auSol && (e.planeur || e.vol || e.nage || e.battu < 0.35) ? 1 : 0) - vue.ouvert) * Math.min(1, 16 * dt);
+    // Les girouettes tournent vers leur nouveau cap
+    vue.caps = N.girouettes.map((_, i) => { const but = M.cap(i, e.girouettes), a = vue.caps?.[i] ?? but; return a + Math.atan2(Math.sin(but - a), Math.cos(but - a)) * Math.min(1, 7 * dt); });
+    if (!e.fini) vue.part = false;
+    vue.depart = vue.part ? (vue.depart || 0) + dt : 0;
+    vue.ouvert += ((!e.auSol && (e.planeur || e.porte || e.vol || e.nage || e.battu < 0.35) ? 1 : 0) - vue.ouvert) * Math.min(1, 16 * dt);
     if (etat === 'jeu') vue.marche += Math.abs(e.vx) * dt * 0.075;
     if (e.nage && etat === 'jeu' && Math.random() < dt * (e.bond > 0 ? 40 : 3)) bulles(e.x, e.y - 24, 1);
     vue.ecrase *= Math.exp(-11 * dt);
     vue.champignon = Math.max(0, vue.champignon - dt); vue.secousse = Math.max(0, vue.secousse - dt);
     vue.cloche *= Math.exp(-0.9 * dt); vue.eclat = Math.max(0, vue.eclat - dt * 0.7);
     if (e.cloche || e.vaincu) vue.eclaircie = Math.min(1, vue.eclaircie + dt * 0.45);
-    if (e.cloche && vue.mirette && etat !== 'carte') { // Mirette suit Plumo
+    if ((e.cloche || N.compagne) && vue.mirette && etat !== 'carte') { // Mirette suit Plumo
       const m = vue.mirette, bx = e.x - (e.fini ? 1 : e.dir) * 62, by = e.y - (e.auSol ? 0 : 14), k = Math.min(1, 3.2 * dt);
       m.vx = (bx - m.x) * 3.2; m.x += (bx - m.x) * k; m.y += (by - m.y) * k; m.auSol = e.auSol && Math.abs(by - m.y) < 6; if (m.auSol) m.y = by; if (Math.abs(m.vx) > 12) m.dir = m.vx > 0 ? 1 : -1; else m.dir = e.dir;
     }
@@ -280,14 +340,14 @@
     }
     const Hv = hautVue();
     const accueil = etat === 'carte' && !$('voile').hidden && $('voile').classList.contains('titre');
-    const vise = regard || (e.fini ? N.maitres[N.maitres.length - 1] : null);
+    const vise = regard || (e.fini ? (N.finBoss && !vue.part ? { x: N.cage.x - 1, h: N.boss.h, vue: N.boss.h + 2 } : N.maitres[N.maitres.length - 1]) : null);
     const bx = vise ? vise.x * T - L * 0.6 : e.x - L * (accueil ? (L > 800 ? 0.8 : 0.5) : 0.42) + e.vx * 0.32;
     if (e.phase === 3 && vue.lune) vue.lune.y += (e.y - 190 - vue.lune.y) * Math.min(1, 1.6 * dt), vue.lune.x += (156 * T - vue.lune.x) * Math.min(1, 1.2 * dt);
     if (e.phase === 4 && vue.lune) vue.lune.y -= 420 * dt;
     const by = (vise ? -(vise.vue ?? vise.h) * T - Hv * 0.46 : e.y - Hv * (N.baleine && e.phase === 0 && e.y < 0 && e.x > N.baleine.dos[0] * T && e.x < N.baleine.dos[1] * T ? 0.48 : e.auSol ? 0.64 : 0.56) + Math.max(0, e.vy) * 0.12);
     const k = vise ? 2.2 : 5, face = !vise && M.combat(e);
     // Pendant le combat, on cadre l'arène : Plumo et le Roi Corbeau à la fois
-    const cx = face ? Math.max(e.x - L + 90, Math.min(e.x - 90, e.x * 0.6 + e.boss.x * 0.4 - L / 2)) : bx, cy = face ? Math.min(-N.boss.h * T - Hv * 0.8, e.y - Hv * 0.3) : by;
+    const cx = face ? Math.max(e.x - L + 90, Math.min(e.x - 90, e.x * 0.6 + e.boss.x * 0.4 - L / 2)) : bx, cy = face ? Math.min(-N.boss.h * T - Hv * (N.boss.qui ? 0.76 : 0.8), e.y - Hv * 0.3) : by;
     cam.x += (cx - cam.x) * Math.min(1, k * dt); cam.y += (cy - cam.y) * Math.min(1, k * dt);
     // À l'accueil d'un écran large, on recule dans le mur de gauche : le texte s'y lit mieux que sur le décor
     cam.x = Math.max((accueil && L > 800 ? -18 : N.limites.x0 - 2.4) * T, Math.min(N.limites.x1 * T - L, cam.x));
@@ -295,11 +355,12 @@
   const message = (texte, duree) => { vue.message = typo(texte); vue.messageFin = temps + duree; };
   function panneau() {
     const b = e.boss, lutte = !!b && M.combat(e), soin = !!N.baleine && e.phase < 4;
-    $('boss').hidden = !(lutte || soin) || etat !== 'jeu';
+    $('boss').hidden = !DV.actif && (!(lutte || soin) || etat !== 'jeu');
     if (soin && $('boss-pv').dataset.pv !== 'b' + e.phase) { $('boss-pv').dataset.pv = 'b' + e.phase; $('boss-pv').innerHTML = [0, 1, 2].map((i) => `<b class="${i < e.phase ? '' : 'vide'}">★</b>`).join(''); }
-    if (lutte || soin) $('boss-nom').textContent = soin ? 'La baleine' : 'Roi Corbeau';
+    if (lutte || soin) $('boss-nom').textContent = soin ? 'La baleine' : N.boss.nom || 'Roi Corbeau';
     if (lutte && $('boss-pv').childElementCount + '/' + $('boss-pv').dataset.pv !== '3/' + b.pv) { $('boss-pv').dataset.pv = b.pv; $('boss-pv').innerHTML = [0, 1, 2].map((i) => `<i class="${i < b.pv ? '' : 'vide'}"></i>`).join(''); }
-    const s = etat === 'jeu' && N.panneaux.find((q) => Math.abs(q.x * T - e.x) < 95 && Math.abs(-q.h * T - e.y) < 150);
+    for (const [i, q] of (etat === 'jeu' && !DV.actif && N.repliques || []).entries()) if (!(vue.dites ||= [])[i] && Math.abs(q.x * T - e.x) < 70 && Math.abs(-q.h * T - e.y) < 90) { vue.dites[i] = true; message(q.texte, 5); }
+    const s = etat === 'jeu' && !DV.actif && !EP.actif && N.panneaux.find((q) => Math.abs(q.x * T - e.x) < 95 && Math.abs(-q.h * T - e.y) < 150);
     const el = $('panneau'), msg = etat === 'jeu' && vue.message && temps < vue.messageFin;
     if (msg) { if (el.textContent !== vue.message) el.textContent = vue.message; }
     else if (s) {
@@ -309,6 +370,7 @@
     el.hidden = !s && !msg;
   }
   function dessiner() {
+    if (N.poursuite) { JV.rendre(c, toile, e, temps); return; }
     c.setTransform(echelle, 0, 0, echelle, 0, 0);
     const f = calme ? 0 : vue.secousse * 22;
     globalThis.DESSIN.rendre(c, L, hautVue(), { x: cam.x + (Math.random() - 0.5) * f, y: cam.y + (Math.random() - 0.5) * f }, e, vue, temps);
@@ -324,7 +386,12 @@
   function image(ms) {
     surveiller(ms - avant);
     const dt = Math.min(0.05, (ms - avant) / 1000); avant = ms;
-    if (etat === 'jeu') { reste += dt; while (reste >= DT && etat === 'jeu') { reste -= DT; simuler(); } S.jouerMusique(e.vol, M.combat(e), N.ocean); }
+    if (DV.actif || EP.actif) { // le duel tient sa propre mesure
+      temps += dt; panneau();
+      if (DV.actif) DV.image(ms, etat === 'jeu'); else { S.jouerMusique(true, false, false); EP.rendre(c, toile, dt, vue.part && etat !== 'carte'); }
+      requestAnimationFrame(image); return;
+    }
+    if (etat === 'jeu') { reste += dt; while (reste >= DT && etat === 'jeu') { reste -= DT; simuler(); } S.jouerMusique(e.vol, !!N.poursuite || M.combat(e), N.ocean); }
     else reste = 0;
     animer(dt); panneau(); dessiner();
     requestAnimationFrame(image);
@@ -336,6 +403,8 @@
   globalThis.JEU = {
     get e() { return e; },
     niveau: (n) => { $('voile').hidden = true; $('hud').hidden = false; etat = 'jeu'; nouvelle(n - 1); },
-    aller(x, h, lecon = e.lecon) { Object.assign(e, { x: x * T, y: -h * T, vx: 0, vy: 0, lecon, invincible: 1, bulle: -1 }); majTactile(); cam.x = e.x - L * 0.42; cam.y = e.y - hautVue() * 0.62; },
+    // Poursuite : JEU.instant(82) saute à la 82e seconde
+    instant(q) { let i = N.poursuite.sections.findLastIndex((s) => s.t <= q); e = J.creer(i); while (e.t < q) { e.coeurs = 3; e.invincible = 1; J.avancer(e, { dir: 0, haut: e.y < 3.4 }, DT); } hud(); },
+    aller(x, h, lecon = e.lecon) { Object.assign(e, { x: x * T, y: -h * T, vx: 0, vy: 0, lecon, invincible: 1, bulle: -1, corde: -1 }); majTactile(); cam.x = e.x - L * 0.42; cam.y = e.y - hautVue() * 0.62; },
   };
 })();

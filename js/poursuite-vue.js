@@ -1,77 +1,28 @@
-// Affichage et commandes de la poursuite (prototype du Vol 3). Page : essai-poursuite.html
+// Dessin de la poursuite (niveau 10). Les règles sont dans poursuite.js ; jeu.js fait le lien.
 (function () {
-  const J = globalThis.POURSUITE, S = globalThis.SON, { hibou, lueur, ovale, etoile, MIRETTE } = globalThis.DESSIN.outils;
-  const $ = (id) => document.getElementById(id), toile = $('scene'), c = toile.getContext('2d');
+  const J = globalThis.POURSUITE, { hibou, lueur, ovale, MIRETTE } = globalThis.DESSIN.outils;
   const U = 48, { LARGE, HAUT } = J, TAU = Math.PI * 2, W = LARGE * U;
   const calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const auDoigt = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 1;
   const hasard = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
   const Y = (y) => -y * U; // hauteur en cases -> pixels du monde
-  let L, H, ech, ox, oy, etat = 'carte', e = J.creer(), t = 0, secousse = 0, ouvert = 1, eclats = [], suite = null, tenu = {}, hou = false, message = 0;
+  let c, L, H, ech, ox, oy, e, t = 0, secousse = 0, ouvert = 1, eclats = [], pique = false;
 
-  function taille() {
-    const d = Math.min(devicePixelRatio || 1, 2); L = innerWidth; H = innerHeight;
-    toile.width = L * d; toile.height = H * d; c.setTransform(d, 0, 0, d, 0, 0);
-    ech = Math.min(H / (HAUT * U), L / ((LARGE + 0.8) * U));
-    ox = (L - W * ech) / 2; oy = H - Math.min(190, Math.max(0, H - HAUT * U * ech)); // en portrait, la place des pouces reste libre
+  function charger() { eclats = []; secousse = 0; ouvert = 1; }
+  function animer(d, bas) {
+    pique = bas; ouvert += ((bas ? 0.25 : 1) - ouvert) * Math.min(1, 12 * d); secousse = Math.max(0, secousse - d);
+    eclats = eclats.filter((q) => { q.vie -= d; q.x += q.vx * d; q.y += q.vy * d; q.vy -= 12 * d; return q.vie > 0; });
   }
-  addEventListener('resize', taille); taille();
-
-  // ---------- Cartes ----------
-  function carte(o) {
-    etat = 'carte'; tenu = {}; $('voile').className = o.classe || ''; $('voile').hidden = false; $('panneau').hidden = true;
-    $('carte-titre').textContent = o.titre; $('carte-texte').innerHTML = o.html; $('carte-ok').textContent = o.bouton; suite = o.puis;
-    $('carte-autres').replaceChildren(...(o.choix || []).map(([nom, f]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = nom; b.onclick = () => { S.demarrer(); fermer(); f(); }; return b; }));
-    $('carte-ok').focus({ preventScroll: true });
-  }
-  const fermer = () => { $('voile').hidden = true; etat = 'jeu'; };
-  const valider = () => { if (etat !== 'carte') return; S.demarrer(); const f = suite; fermer(); f && f(); };
-  $('carte-ok').onclick = valider;
-  const partir = (i) => { e = J.creer(i); eclats = []; hou = false; etat = 'jeu'; if (i) dire(J.SECTIONS[i].nom); majHud(); };
-  const pause = () => etat === 'jeu' && carte({ titre: 'Pause', html: '<p>Le bateau t’attend… pour une fois.</p>', bouton: 'Reprendre', choix: J.SECTIONS.map((s, i) => [`Partie ${i + 1} : ${s.nom}`, () => partir(i)]) });
-  function dire(texte) { $('panneau').textContent = texte; $('panneau').hidden = false; message = 2.6; }
-  let vu = '';
-  function majHud() {
-    const n = `${e.coeurs}|${e.lucioles.size}|${e.plumes.size}`; if (n === vu) return; vu = n;
-    $('coeurs').innerHTML = [0, 1, 2].map((i) => `<i class="${i < e.coeurs ? '' : 'vide'}"></i>`).join('');
-    $('nb-lucioles').textContent = `${e.lucioles.size} / ${J.LUCIOLES.length}`; $('nb-plumes').textContent = `${e.plumes.size} / ${J.PLUMES.length}`;
-  }
-  const majSon = () => { $('btn-son').textContent = S.coupe ? 'Son coupé' : 'Son'; };
-  $('btn-son').onclick = () => { S.demarrer(); S.basculer(); majSon(); }; $('btn-pause').onclick = pause; majSon();
-  $('hud').hidden = false; $('tactile').hidden = !auDoigt; document.body.classList.toggle('au-doigt', auDoigt);
-
-  // ---------- Commandes ----------
-  const TOUCHES = { ArrowLeft: 'gauche', KeyA: 'gauche', ArrowRight: 'droite', KeyD: 'droite', ArrowUp: 'haut', KeyW: 'haut', Space: 'haut', ArrowDown: 'bas', KeyS: 'bas', KeyE: 'hou' };
-  addEventListener('keydown', (ev) => {
-    if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
-    if (ev.code === 'Escape' || ev.code === 'KeyP') { if (!ev.repeat) etat === 'jeu' ? pause() : valider(); return; }
-    if (ev.key.toLowerCase() === 'm') { if (!ev.repeat) { S.basculer(); majSon(); } return; }
-    if (etat === 'carte') { if (['Space', 'Enter'].includes(ev.code) && (document.activeElement === $('carte-ok') || document.activeElement === document.body)) { ev.preventDefault(); if (!ev.repeat) valider(); } return; }
-    const a = TOUCHES[ev.code]; if (!a) return;
-    ev.preventDefault(); if (a === 'hou') { if (!ev.repeat) hou = true; } else tenu[a] = true;
-  });
-  addEventListener('keyup', (ev) => { const a = TOUCHES[ev.code]; if (a) tenu[a] = false; });
-  addEventListener('blur', () => { tenu = {}; pause(); }); document.addEventListener('visibilitychange', () => document.hidden && pause());
-  document.querySelectorAll('#tactile button').forEach((b) => {
-    const a = b.dataset.t;
-    b.addEventListener('pointerdown', (ev) => { ev.preventDefault(); if (a === 'hou') hou = true; else tenu[a] = true; b.classList.add('actif'); });
-    for (const n of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(n, () => { tenu[a] = false; b.classList.remove('actif'); });
-    b.addEventListener('contextmenu', (ev) => ev.preventDefault());
-  });
-
-  // ---------- Événements ----------
   function gerbe(x, y, n, teintes, force = 4) { for (let i = 0; i < n; i++) { const a = Math.random() * TAU, v = force * (0.3 + Math.random()); eclats.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vie: 0.7, r: 3 + Math.random() * 5, teinte: teintes[i % teintes.length] }); } }
-  const SONS = { aile: 'brasse', tonneau: 'craque', meche: 'tremble', tir: 'choc', abeilles: 'bulleAlerte', hou: 'hou', disperse: 'dissipe', blesse: 'blesse', traverse: 'grondement', atterrit: 'casse', section: 'lanterne', luciole: 'luciole', plume: 'plume', perdu: 'evanoui', fini: 'fin' };
-  function evenement(nom, d) {
-    S.jouer(SONS[nom]);
+  // Sons déjà connus de son.js
+  const SONS = { aile: 'brasse', tonneau: 'craque', meche: 'tremble', tir: 'choc', abeilles: 'bulleAlerte', hou: 'hou', disperse: 'dissipe', blesse: 'blesse', traverse: 'grondement', atterrit: 'casse', section: 'lanterne', luciole: 'luciole', plume: 'plume', perdu: 'evanoui', fini: 'fin', rafaleAlerte: 'rafaleAlerte', rafale: 'rafale' };
+  function evenement(e, nom, d) {
+    globalThis.SON.jouer(SONS[nom]);
     if (nom === 'blesse') { secousse = 0.35; gerbe(e.x, e.y, 10, ['#8f6440', '#f0dcb4'], 5); }
     if (nom === 'atterrit') { secousse = 0.5; const b = J.bateau(e.t); for (let i = 0; i < 4; i++) gerbe(J.bord(b.cote, 0.3), b.y + 1 + i * 1.4, 7, ['#6d4a32', '#4d7a5c'], 6); }
     if (nom === 'tir') { const b = J.bouche(e.t); secousse = 0.2; gerbe(b.x, b.y, 12, ['#d8d3cc', '#ffb347'], 4); }
-    if (nom === 'disperse') gerbe(d.x, d.y, 14, ['#ffd24d', '#fff3b0'], 6);
-    if (nom === 'plume') gerbe(d.x, d.y, 10, ['#fff4e2', '#f0b93a'], 4);
-    if (nom === 'section') dire(`${J.SECTIONS[d].nom} : cœurs refaits, tu repartiras d’ici`);
-    if (nom === 'perdu') setTimeout(() => carte({ titre: 'Aïe !', html: '<p>Plumo lâche prise, mais le bateau n’est pas loin.</p>', bouton: 'Repartir de la dernière lanterne', puis: () => { const { lucioles, plumes, section } = e; partir(section); e.lucioles = lucioles; e.plumes = plumes; majHud(); } }), 700);
-    if (nom === 'fini') setTimeout(() => carte({ titre: 'À l’abordage !', html: `<p>Plumo attrape la corde que Mirette a laissée pendre.</p><p>${e.lucioles.size} lucioles, ${e.plumes.size} plume${e.plumes.size > 1 ? 's' : ''} de Mirette. Alors, elle est comment, cette poursuite ?</p>`, bouton: 'Recommencer', puis: () => partir(0), choix: J.SECTIONS.map((s, i) => [`Partie ${i + 1} : ${s.nom}`, () => partir(i)]) }), 1200);
+    if (nom === 'rafale') secousse = Math.max(secousse, 0.15);
+    if (nom === 'disperse') gerbe(Math.max(1, Math.min(LARGE - 1, d.x)), d.y, 14, ['#ffd24d', '#fff3b0'], 6);
+    if (nom === 'plume' || nom === 'luciole') gerbe(d.x, d.y, nom === 'plume' ? 14 : 3, ['#fff4c8', '#f0b93a'], nom === 'plume' ? 5 : 2);
   }
 
   // ---------- Décor ----------
@@ -179,7 +130,7 @@
     lueur(c, q.x * U, Y(q.y), 46, 0.8); c.fillStyle = '#1d1b24'; ovale(c, q.x * U, Y(q.y), 16, 16); c.fillStyle = '#6d6a7c'; ovale(c, q.x * U - 5, Y(q.y) - 5, 5, 4);
   }
   function abeilles(a) {
-    if (a.alerte) { // d'où et à quelle hauteur elles arrivent
+    if (a.alerte && !a.fuite) { // d'où et à quelle hauteur elles arrivent
       const x = a.cote > 0 ? W - 34 : 34, y = Y(a.y), bat = 1 + 0.15 * Math.sin(t * 26);
       c.globalAlpha = 0.16 + 0.1 * Math.sin(t * 20); c.fillStyle = '#ffd24d'; c.fillRect(0, y - 0.65 * U, W, 1.3 * U); c.globalAlpha = 1;
       c.save(); c.translate(x, y); c.scale(-a.cote * bat, bat); c.fillStyle = '#ffd24d'; c.strokeStyle = '#2a1c1a'; c.lineWidth = 4; c.beginPath(); c.moveTo(-22, -20); c.lineTo(20, 0); c.lineTo(-22, 20); c.closePath(); c.stroke(); c.fill(); c.restore(); return;
@@ -192,43 +143,48 @@
   }
   function corde() {
     if (e.t < J.FIN) return;
-    const q = J.corde(e.t), x = q.x * U, y = Y(q.y); c.strokeStyle = '#e8d3a2'; c.lineWidth = 6; c.lineCap = 'round'; c.beginPath(); c.moveTo(J.bord(1, 4.85) * U, Y(J.POUPE) - 20); c.quadraticCurveTo(x - 10, (y + Y(J.POUPE)) / 2, x, y); c.stroke(); lueur(c, x, y, 60 + Math.sin(t * 6) * 8, 0.6); ovale(c, x, y, 9, 11);
-    hibou(c, J.bord(1, 4.4) * U, Y(J.POUPE) - 22, { dir: -1, vx: 0, vy: 0, auSol: true, ouvert: 0, battu: 9, marche: 0, clin: t % 3 < 0.12 }, t, MIRETTE, 0.82);
+    const q = J.corde(e.t), x = q.x * U, y = Y(q.y); c.strokeStyle = '#e8d3a2'; c.lineWidth = 6; c.lineCap = 'round'; c.beginPath(); c.moveTo(J.bord(J.COTE, 4.85) * U, Y(J.POUPE) - 20); c.quadraticCurveTo(x - 10, (y + Y(J.POUPE)) / 2, x, y); c.stroke(); lueur(c, x, y, 60 + Math.sin(t * 6) * 8, 0.6); ovale(c, x, y, 9, 11);
+    hibou(c, J.bord(J.COTE, 4.4) * U, Y(J.POUPE) - 22, { dir: -J.COTE, vx: 0, vy: 0, auSol: true, ouvert: 0, battu: 9, marche: 0, clin: t % 3 < 0.12 }, t, MIRETTE, 0.82);
   }
 
-  function rendre() {
+  function lanterne(i, s) { // accrochée au tronc d'en face, allumée quand on la passe
+    const y = J.descendu(s.t - 1.5, e.t); if (!i || e.t < s.t - 1.5 || y < -4) return;
+    const cote = -Math.sign(J.bateau(s.t).cote), x = cote < 0 ? 46 : W - 46, on = e.section >= i, h = Y(y);
+    c.strokeStyle = '#4b3a2c'; c.lineWidth = 6; c.lineCap = 'round'; c.beginPath(); c.moveTo(cote < 0 ? -4 : W + 4, h - 44); c.quadraticCurveTo(x, h - 58, x, h - 30); c.stroke();
+    if (on) lueur(c, x, h, 110 + Math.sin(t * 7) * 5, 0.8);
+    c.fillStyle = on ? '#ffd766' : '#33424a'; c.beginPath(); c.roundRect(x - 13, h - 26, 26, 38, 7); c.fill(); c.lineWidth = 4; c.stroke();
+  }
+  function rafale() {
+    const r = J.rafale(e); if (!r) return;
+    const force = r.alerte ? 0.25 + 0.35 * (1 - r.alerte) : r.force, v = r.alerte ? 260 : 1300, x0 = -ox / ech, l = L / ech; c.lineCap = 'round';
+    for (let i = 0; i < 40; i++) {
+      const k = (hasard(i) + (t * v) / l) % 1, x = x0 + (r.sens > 0 ? k : 1 - k) * l, y = -hasard(i + 70) * HAUT * U; c.globalAlpha = Math.sin(k * Math.PI) * 0.75 * force;
+      if (i % 3) { c.strokeStyle = r.alerte ? '#ffd9a0' : '#f2f7fb'; c.lineWidth = 3.5; c.beginPath(); c.moveTo(x - r.sens * 85, y); c.quadraticCurveTo(x - r.sens * 30, y - 9, x, y); c.stroke(); } else { c.fillStyle = '#c98a4b'; ovale(c, x, y, 10, 5, t * 12 + i); }
+    }
+    c.globalAlpha = 1;
+    if (r.alerte) { // chevrons du côté d'où il arrive
+      const x = r.sens > 0 ? 40 : W - 40; c.strokeStyle = '#ffd9a0'; c.lineWidth = 9; c.lineJoin = 'round'; c.globalAlpha = 0.6 + 0.4 * Math.sin(t * 20);
+      for (const k of [0, 1, 2]) { const u = x + r.sens * k * 24; c.beginPath(); c.moveTo(u - r.sens * 9, -7.2 * U - 20); c.lineTo(u + r.sens * 9, -7.2 * U); c.lineTo(u - r.sens * 9, -7.2 * U + 20); c.stroke(); } c.globalAlpha = 1;
+    }
+  }
+
+  function rendre(ctx, toile, etat, temps) {
+    c = ctx; e = etat; t = temps; L = innerWidth; H = innerHeight; const d = toile.width / L; c.setTransform(d, 0, 0, d, 0, 0);
+    ech = Math.min(H / (HAUT * U), L / ((LARGE + 0.8) * U));
+    ox = (L - W * ech) / 2; oy = H - Math.min(190, Math.max(0, H - HAUT * U * ech)); // en portrait, la place des pouces reste libre
     ciel();
     c.save();
     const s = calme ? 0 : secousse * 16; c.translate(ox + (Math.random() - 0.5) * s, oy + (Math.random() - 0.5) * s); c.scale(ech, ech);
     const haut = -oy / ech - 20, bas = (H - oy) / ech + 20, o = J.objets(e);
-    troncs(haut, bas); o.branches.forEach(branche);
-    J.LUCIOLES.forEach(([q, x], i) => { if (e.t < q || e.lucioles.has(i)) return; const y = J.descendu(q, e.t); if (y < -4) return; lueur(c, x * U, Y(y), 22 + Math.sin(t * 5 + i) * 3, 0.9); c.fillStyle = '#fffbe0'; ovale(c, x * U, Y(y), 4, 4); });
-    J.PLUMES.forEach(([q, x], i) => { if (e.t < q || e.plumes.has(i)) return; const y = J.descendu(q, e.t); if (y < -4) return; c.save(); c.translate(x * U, Y(y)); lueur(c, 0, 0, 44, 0.6); c.rotate(0.5 + Math.sin(t * 2) * 0.2); c.fillStyle = '#fff4e2'; ovale(c, 0, 0, 8, 22); c.strokeStyle = '#b7a08a'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(0, 27); c.lineTo(0, -16); c.stroke(); c.restore(); });
-    bateau(o); corde(); o.tonneaux.forEach(tonneau); o.tirs.forEach(boulet); o.abeilles.forEach(abeilles);
+    troncs(haut, bas); o.branches.forEach(branche); J.SECTIONS.forEach((q, i) => lanterne(i, q));
+    J.LUCIOLES.forEach(([q, x], i) => { if (e.t < q || e.prises[i]) return; const y = J.descendu(q, e.t); if (y < -4) return; lueur(c, x * U, Y(y), 22 + Math.sin(t * 5 + i) * 3, 0.9); c.fillStyle = '#fffbe0'; ovale(c, x * U, Y(y), 4, 4); });
+    J.PLUMES.forEach(([q, x], i) => { if (e.t < q || e.plumes[i]) return; const y = J.descendu(q, e.t); if (y < -4) return; c.save(); c.translate(x * U, Y(y)); lueur(c, 0, 0, 44, 0.6); c.rotate(0.5 + Math.sin(t * 2) * 0.2); c.fillStyle = '#ffd24d'; ovale(c, 0, 0, 8, 22); c.strokeStyle = '#b8791e'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(0, 27); c.lineTo(0, -16); c.stroke(); c.restore(); });
+    bateau(o); corde(); o.tonneaux.forEach(tonneau); o.tirs.forEach(boulet); o.abeilles.forEach(abeilles); rafale();
     if (e.hou < 0.45) { c.strokeStyle = '#c9f6ff'; for (const d of [0, 0.1]) { const k = (e.hou - d) / 0.35; if (k > 0 && k < 1) { c.globalAlpha = 1 - k; c.lineWidth = 6 * (1 - k) + 1; c.beginPath(); c.arc(e.x * U, Y(e.y), k * J.P.rayonHou * U, 0, TAU); c.stroke(); } } c.globalAlpha = 1; }
-    if (e.invincible <= 0 || Math.floor(e.invincible * 14) % 2 === 0) hibou(c, e.x * U, Y(e.y) + 25, { dir: e.dir, vx: e.vx * U, vy: -e.vy * U, auSol: false, ouvert, battu: tenu.bas ? 9 : e.battu, marche: 0, clin: t % 3.4 < 0.12, inquiet: e.coeurs === 1 }, t);
+    if (e.invincible <= 0 || Math.floor(e.invincible * 14) % 2 === 0) hibou(c, e.x * U, Y(e.y) + 25, { dir: e.fini ? J.COTE : e.dir, vx: e.vx * U, vy: -e.vy * U, auSol: false, ouvert, battu: pique ? 9 : e.battu, marche: 0, clin: t % 3.4 < 0.12, inquiet: e.coeurs === 1 }, t);
     for (const q of eclats) { c.globalAlpha = Math.max(0, q.vie / 0.7); c.fillStyle = q.teinte; ovale(c, q.x * U, Y(q.y), q.r, q.r * 0.6, q.vie * 6); } c.globalAlpha = 1;
     c.restore();
   }
 
-  const DT = 1 / 120; let dernier = 0, reste = 0;
-  function pas(dt) {
-    J.avancer(e, { dir: (tenu.droite ? 1 : 0) - (tenu.gauche ? 1 : 0), haut: !!tenu.haut, bas: !!tenu.bas, hou }, dt, evenement); hou = false;
-    ouvert += ((tenu.bas ? 0.25 : 1) - ouvert) * Math.min(1, 12 * dt);
-  }
-  function image(ms) {
-    const d = Math.min(0.05, (ms - dernier) / 1000 || 0); dernier = ms; t += d;
-    if (etat === 'jeu') {
-      for (reste += d; reste >= DT; reste -= DT) pas(DT);
-      if (message > 0 && (message -= d) <= 0) $('panneau').hidden = true;
-      S.jouerMusique(false, true, false);
-    }
-    secousse = Math.max(0, secousse - d);
-    eclats = eclats.filter((q) => { q.vie -= d; q.x += q.vx * d; q.y += q.vy * d; q.vy -= 12 * d; return q.vie > 0; });
-    majHud(); rendre(); requestAnimationFrame(image);
-  }
-  requestAnimationFrame(image);
-  carte({ titre: 'Essai de poursuite', html: `<p>Le bateau pirate roule le long des arbres géants, et Mirette est à bord. Suis-le ! Il fonce : l’écran monte tout seul.</p><p class="touches">${auDoigt ? 'Les flèches pour voler dans tous les sens, Hou pour disperser les abeilles.' : 'Flèches pour voler dans tous les sens, E pour hululer et disperser les abeilles.<br>Échap pour la pause, M pour le son.'}</p>`, bouton: 'En chasse !', puis: () => partir(0) });
-  // Console : ESSAI.voir(12.5) fige la scène à cet instant
-  globalThis.ESSAI = { get e() { return e; }, partir, voir(q) { let i = J.SECTIONS.length - 1; while (J.SECTIONS[i].t > q) i--; fermer(); partir(i); while (e.t < q) { e.coeurs = 3; J.avancer(e, { dir: 0, haut: e.y < 3.4 }, DT); } e.invincible = 0; etat = 'fige'; } };
+  globalThis.POURSUITE_VUE = { charger, animer, evenement, rendre };
 })();

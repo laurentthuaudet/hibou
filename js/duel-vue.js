@@ -1,68 +1,40 @@
-// Affichage et commandes du duel musical (prototype du Vol 3). Page : essai-duel.html
+// Affichage et déroulement du duel musical (niveau 12). jeu.js l'ouvre, lui passe les touches et les images, et montre ses cartes.
 (function () {
   const D = globalThis.DUEL, S = globalThis.SON, Z = globalThis.DUEL_SON, { hibou, lueur, ovale, etoile, MIRETTE } = globalThis.DESSIN.outils;
+  let hote; // { carte(o), message(texte), menu(), gagne() } : fourni par jeu.js
   const $ = (id) => document.getElementById(id), toile = $('scene'), c = toile.getContext('2d'), TAU = Math.PI * 2;
   const calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const auDoigt = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 1;
+  const auDoigt = matchMedia('(pointer: coarse)').matches;
   const hasard = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
   const borne = (v, a, b) => Math.max(a, Math.min(b, v));
   const TEINTES = { h: '#ffc94d', g: '#6fc3ff', d: '#ff8f73', M: '#d8c6b4' };
-  let L, H, ech, etat = 'carte', e = D.creer(), t = 0, suite = null, frappes = [], eclats = [], message = 0;
+  let L, H, ech, joue = false, actif = false, e = D.creer(), t = 0, frappes = [], eclats = [], attente = null, pertes = 0;
+  const plusTard = (f, ms) => { attente = { f, reste: ms / 1000 }; }; // la pause arrête aussi ces délais
   // Temps écoulé depuis chaque geste, pour les animations
   let vue; const neuve = () => { vue = { pas: 9, geste: 'h', hou: 9, houSens: 0, mirette: 9, faux: 9, trebuche: 9, avis: 9, texte: '', teinte: '#fff', nez: false, notes: {}, decompte: true }; }; neuve();
 
-  function taille() { const d = Math.min(devicePixelRatio || 1, 2); L = innerWidth; H = innerHeight; toile.width = L * d; toile.height = H * d; c.setTransform(d, 0, 0, d, 0, 0); ech = Math.min(L / 560, H / 620); }
-  addEventListener('resize', taille); taille();
+  function taille() { const d = toile.width / innerWidth; L = innerWidth; H = innerHeight; c.setTransform(d, 0, 0, d, 0, 0); ech = Math.min(L / 560, H / 620); }
 
   // ---------- Cartes ----------
-  function carte(o) {
-    etat = 'carte'; $('voile').className = o.classe || ''; $('voile').hidden = false; $('panneau').hidden = true;
-    $('carte-titre').textContent = o.titre; $('carte-texte').innerHTML = o.html; $('carte-ok').textContent = o.bouton; suite = o.puis;
-    $('carte-autres').replaceChildren(...(o.choix || []).map(([nom, f]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = nom; b.onclick = () => { S.demarrer(); fermer(); f(); }; return b; }));
-    $('carte-ok').focus({ preventScroll: true });
-  }
-  const fermer = () => { $('voile').hidden = true; etat = 'jeu'; frappes = []; };
-  const valider = () => { if (etat !== 'carte') return; S.demarrer(); const f = suite; fermer(); f && f(); };
-  $('carte-ok').onclick = valider;
-  function partir(i) { e = D.creer(i, e.retard); Z.recaler(); neuve(); etat = 'jeu'; majHud(); }
-  const choix = () => D.PHASES.map((p, i) => [`Phase ${i + 1} : ${p.nom}`, () => presenter(i)]);
-  const pause = () => etat === 'jeu' && carte({ titre: 'Pause', html: '<p>Nelson en profite pour s’éclaircir la voix.</p>', bouton: 'Reprendre la phrase', puis: reprendre, choix: choix() });
-  function reprendre() { e.t = -2 * D.noire(e) - 0.3; Z.recaler(); e.jugees = {}; e.fausses = 0; vue.notes = {}; vue.decompte = true; } // une mesure de décompte
+  function partir(i, lent = e.lent) { e = D.creer(i, e.retard, lent); Z.recaler(); neuve(); frappes = []; majHud(); }
+  const pause = () => hote.carte({ titre: 'Pause', html: '<p>Nelson en profite pour s’éclaircir la voix.</p>', bouton: 'Reprendre la phrase', puis: reprendre, choix: [['Reprendre la phase au début', () => partir(e.phase)], ['Menu', hote.menu]] });
+  function reprendre() { frappes = []; if (e.fini || e.perdu) return; e.t = -2 * D.noire(e) - 0.3; Z.recaler(); e.jugees = {}; e.fausses = 0; vue.notes = {}; vue.decompte = true; } // une mesure de décompte
   const touches = auDoigt ? 'Hou, ◀ et ▶' : '← &nbsp;→ et E (ou Espace)';
   const TEXTES = [
     { titre: 'Le pas de bois', html: `<p>« Personne ne quitte mon bateau sans me battre en musique ! »</p><p>Écoute la jambe de bois, puis <b>rends-lui le même rythme</b> avec ${auDoigt ? 'Hou' : 'E ou Espace'}, quand la lumière passe sur chaque note.</p>`, bouton: 'Écouter' },
     { titre: 'Le roulis', html: `<p>« Pas mal, l’oisillon. Et si ça tangue ? »</p><p>Il y a maintenant trois notes : ${touches}. La forme et la couleur disent laquelle.</p>`, bouton: 'Tenir bon' },
     { titre: 'À deux voix', html: '<p>« Laisse-moi chanter avec toi ! » dit Mirette.</p><p>Les notes claires sont les siennes : <b>laisse-les-lui</b>, et chante les tiennes. Les phrases sont plus longues : Nelson commence à manquer d’air.</p>', bouton: 'Chanter' },
   ];
-  function presenter(i) { e = D.creer(i, e.retard); neuve(); majHud(); carte({ classe: 'haut', ...TEXTES[i], puis: () => partir(i) }); }
-  function dire(texte) { $('panneau').textContent = texte; $('panneau').hidden = false; message = 2; }
+  function presenter(i) { pertes = 0; e = D.creer(i, e.retard, e.lent); neuve(); majHud(); hote.carte({ classe: 'haut', ...TEXTES[i], puis: () => partir(i) }); }
   let vu = '';
   function majHud() {
     const n = D.PHASES[e.phase].phrases.length, reste = e.fini ? 0 : n - e.phrase, k = `${e.coeurs}|${reste}|${n}`; if (k === vu) return; vu = k;
     $('coeurs').innerHTML = [0, 1, 2].map((i) => `<i class="${i < e.coeurs ? '' : 'vide'}"></i>`).join('');
     $('boss-pv').innerHTML = Array.from({ length: n }, (_, i) => `<i class="${i < reste ? '' : 'vide'}"></i>`).join('');
   }
-  const majSon = () => { $('btn-son').textContent = S.coupe ? 'Son coupé' : 'Son'; };
-  $('btn-son').onclick = () => { S.demarrer(); S.basculer(); majSon(); }; $('btn-pause').onclick = pause; majSon();
-  $('hud').hidden = false; $('boss').hidden = false; $('tactile').hidden = !auDoigt; document.body.classList.toggle('au-doigt', auDoigt);
-
   // ---------- Commandes : l'instant exact de l'appui est gardé, il est jugé à l'image suivante ----------
   const TOUCHES = { ArrowLeft: 'g', KeyA: 'g', ArrowRight: 'd', KeyD: 'd', KeyE: 'h', Space: 'h', ArrowUp: 'h', KeyW: 'h' };
-  addEventListener('keydown', (ev) => {
-    if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
-    if (ev.code === 'Escape' || ev.code === 'KeyP') { if (!ev.repeat) etat === 'jeu' ? pause() : valider(); return; }
-    if (ev.key.toLowerCase() === 'm') { if (!ev.repeat) { S.basculer(); majSon(); } return; }
-    if (etat === 'carte') { if (['Space', 'Enter'].includes(ev.code) && [$('carte-ok'), document.body].includes(document.activeElement)) { ev.preventDefault(); if (!ev.repeat) valider(); } return; }
-    const a = TOUCHES[ev.code]; if (!a) return;
-    ev.preventDefault(); if (!ev.repeat) frappes.push({ a, ms: ev.timeStamp });
-  });
-  document.querySelectorAll('#tactile button').forEach((b) => {
-    const a = { gauche: 'g', droite: 'd', hou: 'h' }[b.dataset.t];
-    b.addEventListener('pointerdown', (ev) => { ev.preventDefault(); if (etat === 'jeu') frappes.push({ a, ms: ev.timeStamp }); b.classList.add('actif'); });
-    for (const n of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(n, () => b.classList.remove('actif'));
-    b.addEventListener('contextmenu', (ev) => ev.preventDefault());
-  });
-  addEventListener('blur', pause); document.addEventListener('visibilitychange', () => document.hidden && pause());
+  function toucher(a, ms) { if (a) frappes.push({ a, ms }); }
 
   // ---------- Événements ----------
   const avis = (texte, teinte) => { vue.texte = texte; vue.teinte = teinte; vue.avis = 0; };
@@ -74,13 +46,20 @@
     if (nom === 'rate') avis('Manqué', '#ff9d8a');
     if (nom === 'fausse') { vue.faux = 0; Z.etouffe(); }
     if (nom === 'reussi') { vue.trebuche = 0; vue.notes = {}; Z.boucler(d.longueur); Z.reussi(D.noire(e)); if (!e.fini) avis('Nelson trébuche !', '#ffe58a'); }
-    if (nom === 'manque') { vue.notes = {}; Z.boucler(d.longueur); Z.manque(D.noire(e)); if (e.coeurs > 0) dire('Presque ! Écoute bien, la même phrase revient.'); }
-    if (nom === 'phase') { setTimeout(() => presenter(d + 1), 1300); }
-    if (nom === 'perdu') setTimeout(() => carte({ titre: 'Nelson a gagné cette manche', html: '<p>« Ha ! Reviens quand tu auras de l’oreille ! »</p>', bouton: 'Reprendre cette phase', puis: () => partir(e.phase), choix: choix() }), 900);
+    if (nom === 'manque') { vue.notes = {}; Z.boucler(d.longueur); Z.manque(D.noire(e)); if (e.coeurs > 0) hote.message('Presque ! Écoute bien, la même phrase revient.'); }
+    if (nom === 'phase') plusTard(() => presenter(d + 1), 1300);
+    if (nom === 'perdu') plusTard(() => { pertes++; const lent = !e.lent;
+      hote.carte({ classe: 'haut', titre: 'Nelson a gagné cette manche', html: '<p>« Ha ! Reviens quand tu auras de l’oreille ! »</p><p>« Encore une fois ! » dit Mirette. « On l’a presque. »</p>', bouton: 'Reprendre cette phase', puis: () => partir(e.phase), choix: [[lent ? 'Reprendre plus lentement' : 'Reprendre à la vitesse normale', () => partir(e.phase, lent)]] }); }, 900);
     if (nom === 'victoire') {
-      setTimeout(() => { vue.nez = true; vue.pas = 0; Z.finale(); for (const [i, q] of ['g', 'h', 'd', 'h', 'g', 'd', 'h'].entries()) setTimeout(() => { vue.pas = vue.hou = vue.mirette = 0; vue.houSens = 0; vue.geste = q; }, i * 270); }, 1300);
-      setTimeout(() => carte({ classe: 'haut', titre: 'Mon nez !', html: '<p>Plumo lui tend le nez que le perroquet avait caché. Nelson l’enfile, se racle la gorge… et chante juste, pour la première fois.</p><p>« Moussaillons, demi-tour ! On ramène ces deux-là chez eux. »</p>', bouton: 'Recommencer', puis: () => presenter(0), choix: choix() }), 4300);
+      vue.chant = -1.3; // Nelson remet son nez, puis on chante à trois
+      plusTard(hote.gagne, 4300);
     }
+  }
+  const CHANT = ['g', 'h', 'd', 'h', 'g', 'd', 'h'];
+  function chanter(d) {
+    const avant = vue.chant; vue.chant += d;
+    if (avant < 0 && vue.chant >= 0) { vue.nez = true; Z.finale(); }
+    CHANT.forEach((q, i) => { if (avant < i * 0.27 && vue.chant >= i * 0.27) { vue.pas = vue.hou = vue.mirette = 0; vue.houSens = 0; vue.geste = q; } });
   }
 
   // ---------- La portée : une corde où Nelson accroche ses notes ----------
@@ -132,7 +111,7 @@
     c.translate(0, -pas * 3); c.fillStyle = '#4c3227'; ovale(c, 0, -130, 27, 24); c.fillStyle = '#e9b48f'; ovale(c, 0, -146, 27, 25); c.fillStyle = '#4c3227'; c.beginPath(); c.moveTo(-27, -142); c.quadraticCurveTo(0, -128, 27, -142); c.quadraticCurveTo(24, -108, 0, -104); c.quadraticCurveTo(-24, -108, -27, -142); c.fill();
     c.fillStyle = '#6d1f28'; ovale(c, 0, -125, 9 + pas * 2, 3 + pas * 8 + tombe * 6);
     for (const s of [-1, 1]) { c.fillStyle = '#fff'; ovale(c, s * 10, -151, 6.5, 7.5); c.fillStyle = '#1d1a1a'; ovale(c, s * 10 - 1.5, -150 + tombe * 3, 3, 3.6); }
-    if (vue.nez) { c.fillStyle = '#dc8f6e'; ovale(c, 0, -141, 7, 9); lueur(c, 0, -141, 26, 0.4 + 0.2 * Math.sin(t * 6)); } else { c.strokeStyle = '#c98f6c'; c.lineWidth = 3; c.beginPath(); c.moveTo(-5, -145); c.lineTo(5, -139); c.moveTo(5, -145); c.lineTo(-5, -139); c.stroke(); } // un sparadrap en croix à la place du nez
+    if (vue.nez) { c.fillStyle = '#f0b93a'; ovale(c, 0, -141, 7, 9); lueur(c, 0, -141, 26, 0.4 + 0.2 * Math.sin(t * 6)); } else { c.strokeStyle = '#c98f6c'; c.lineWidth = 3; c.beginPath(); c.moveTo(-5, -145); c.lineTo(5, -139); c.moveTo(5, -145); c.lineTo(-5, -139); c.stroke(); } // un sparadrap en croix à la place du nez
     c.fillStyle = '#23212e'; c.beginPath(); c.moveTo(-48, -160); c.quadraticCurveTo(0, -214, 48, -160); c.quadraticCurveTo(0, -176, -48, -160); c.fill(); c.strokeStyle = '#f0b93a'; c.lineWidth = 3; c.beginPath(); c.moveTo(-46, -161); c.quadraticCurveTo(0, -178, 46, -161); c.stroke(); c.fillStyle = '#efe6d2'; ovale(c, 0, -181, 6, 5.5); c.restore();
   }
   function ondes(x, y, age, teinte) { if (age > 0.45) return; c.strokeStyle = teinte; for (const d of [0, 0.1]) { const k = (age - d) / 0.35; if (k > 0 && k < 1) { c.globalAlpha = 1 - k; c.lineWidth = 4; c.beginPath(); c.arc(x, y, 20 + k * 42, 0, TAU); c.stroke(); } } c.globalAlpha = 1; }
@@ -159,10 +138,11 @@
     c.restore();
   }
 
-  function image(ms) {
-    const d = Math.min(0.25, Math.max(0, (ms - (image.ms ?? ms)) / 1000)); image.ms = ms; t += d;
+  function image(ms, enJeu) {
+    const d = Math.min(0.25, Math.max(0, (ms - (image.ms ?? ms)) / 1000)); image.ms = ms; t += d; taille();
+    if (enJeu && !joue && e.t > 0 && !e.fini && !e.perdu) reprendre(); joue = enJeu;
     for (const k of ['pas', 'hou', 'mirette', 'faux', 'trebuche', 'avis', 'battue']) vue[k] = (vue[k] ?? 9) + d;
-    if (etat === 'jeu') {
+    if (enJeu) {
       if (d >= 0.25 && !e.fini && !e.perdu) reprendre(); // image perdue trop longtemps : on reprend la phrase au lieu de compter des fautes
       else {
         const files = frappes; frappes = [];
@@ -175,16 +155,18 @@
         }
         frappes.unshift(...files); Z.suivre(e, ms);
       }
-      if (message > 0 && (message -= d) <= 0) $('panneau').hidden = true;
-    }
+      if (vue.chant !== undefined) chanter(d);
+      if (attente && (attente.reste -= d) <= 0) { const { f } = attente; attente = null; f(); }
+    } else frappes = [];
+    if (!actif) return;
     eclats = eclats.filter((q) => { q.vie -= d; q.x += q.vx * d; q.y += q.vy * d; q.vy += 200 * d; return q.vie > 0; });
-    majHud(); scene(); portee();
+    majHud(); scene(); if (!e.fini || e.phase < D.PHASES.length - 1) portee();
     for (const q of eclats) { c.globalAlpha = q.vie * 2; c.fillStyle = q.teinte; etoile(c, q.x, q.y, 7); } c.globalAlpha = 1;
-    requestAnimationFrame(image);
   }
-  requestAnimationFrame(image);
-  presenter(0);
-  // Console : ESSAI.voir(phase, phrase, temps) fige la scène ; ESSAI.frapper(touche) joue une note
-  globalThis.ESSAI = { get e() { return e; }, partir, presenter, frapper: (a) => frappes.push({ a, ms: performance.now() }), get vue() { return vue; },
-    voir(p, ph, q) { fermer(); partir(p); e.phrase = ph; e.t = 0; for (const n of D.notes(e)) if (q >= D.tAppel(e, n.i)) vue.notes[n.i] = -9; while (e.t < q) { D.avancer(e, 1 / 240); for (const n of D.notes(e)) if (n.touche !== 'M' && !e.jugees[n.i] && Math.abs(e.t - D.tNote(e, n.i)) < 0.004) { D.frapper(e, n.touche); vue.hou = 0.08; } } etat = 'fige'; } };
+  globalThis.DUEL_VUE = {
+    ouvrir(h) { hote = h; actif = true; attente = null; frappes = []; eclats = []; vu = ''; $('boss-nom').textContent = 'Capitaine Nelson'; $('boss-pv').dataset.pv = 'duel'; e = D.creer(0, e.retard); presenter(0); },
+    fermer() { actif = false; attente = null; Z.recaler(); },
+    image, pause, toucher, TOUCHES,
+    get actif() { return actif; }, get e() { return e; }, get vue() { return vue; }, partir, // console et essais
+  };
 })();

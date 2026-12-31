@@ -11,13 +11,17 @@ import '../js/niveau5.js';
 import '../js/niveau6.js';
 import '../js/niveau7.js';
 import '../js/niveau8.js';
+import '../js/niveau9.js';
+import '../js/niveau10.js'; // poursuite : testée par poursuite.mjs
+import '../js/niveau11.js';
+import '../js/niveau12.js';
 import '../essais/nage.js'; // zone d'essai : parties essai-
 import '../js/moteur.js';
 const { MOTEUR: M, NIVEAUX } = globalThis, T = M.T, DT = 1 / 120;
 for (const n of NIVEAUX) n.lucioles.length = 0; // inutiles ici
 const demande = process.argv[2];
 // Le préfixe d'une partie (n2-, n3-…) donne son niveau
-const numero = demande?.startsWith('essai-') ? NIVEAUX.findIndex((n) => n.essai) + 1 : Number(demande?.match(/^n(\d)-/)?.[1] ?? 1);
+const numero = demande?.startsWith('essai-') ? NIVEAUX.findIndex((n) => n.essai) + 1 : Number(demande?.match(/^n(\d+)-/)?.[1] ?? 1);
 M.charger(NIVEAUX[numero - 1]);
 
 function cloner(e) {
@@ -45,7 +49,7 @@ function atteindre(depart, but, { faisceau = 500, tours = 140, verrou, arrivee }
         if (!perdu && (arrivee ? arrivee(f) : f.auSol && dist(f) < 1.2)) return f;
       }
       if (perdu) continue;
-      const cle = [f.x / 16 | 0, f.y / 16 | 0, f.vy / 120 | 0, f.ailes, f.auSol, f.pique, f.elan > 0, f.bond > 0, f.bulle, f.phase, f.eclats.join(''), f.echos.map((v) => (v > 0 ? 1 : 0)).join(''), f.portes.map((v) => (v > 0 ? 1 : 0)).join(''), f.fuite.map((v) => (v > 1 ? 1 : 0)).join(''), f.cloche, f.perces.join(''), f.cristaux.map((v) => (v > 1 ? 1 : 0)).join('')].join();
+      const cle = [f.x / 16 | 0, f.y / 16 | 0, f.vy / 120 | 0, f.ailes, f.auSol, f.pique, f.elan > 0, f.bond > 0, f.bulle, f.phase, f.eclats.join(''), f.echos.map((v) => (v > 0 ? 1 : 0)).join(''), f.portes.map((v) => (v > 0 ? 1 : 0)).join(''), f.girouettes.map((v) => v % 2).join(''), f.corde, f.fuite.map((v) => (v > 1 ? 1 : 0)).join(''), f.cloche, f.perces.join(''), f.cristaux.map((v) => (v > 1 ? 1 : 0)).join('')].join();
       if (!vus.has(cle)) vus.set(cle, f);
     }
     // On garde les plus proches, plus un échantillon varié pour les détours
@@ -64,6 +68,13 @@ const verifier = (nom, ok) => { console.log((ok ? 'ok     ' : 'ECHEC  ') + nom);
 const etapes = NIVEAUX[numero - 1].essai ? [
   ['rive du bassin', 10.5, 0], ['sortie du bassin', 25.5, 0], ['corniche haute', 45.5, 5], ['bord du vide', 53, 5],
   ['après les gouttes', 89.5, 13], ['bord des méduses', 97, 13], ['île finale', 132, 17],
+] : numero === 12 ? [
+  ['haut de l’escalier', 28, 3], ['l’îlot', 51, 3], ['pied du grand mât', 74.5, 3], ['première colonne de vent', 98.6, 12], ['le nid du perroquet', 98.4, 22], ['le château arrière', 140.5, 18], ['haut du château', 163.5, 21], ['devant Nelson', 188, 21],
+] : numero === 11 ? [
+  ['après les tonneaux', 31, 3], ['pont des canons', 45, 1], ['avant les cordes', 60, 3], ['après les cordes', 91.5, 3], ['premier trou', 108.5, 3], ['second trou', 119, 3], ['pied du mât', 131.8, 3], ['milieu du mât', 132.5, 12], ['haut du mât', 140.8, 20], ['la proue', 147, 6],
+] : numero === 9 ? [
+  ['bord du grand vent', 12, 0], ['porté', 39.5, 0], ['vent montant', 53, 11], ['avant les rafales', 63, 11], ['premier rocher', 69, 11], ['deuxième rocher', 77.5, 11], ['troisième rocher', 86, 11], ['après les rafales', 95, 11],
+  ['salle aux quatre vents', 126, 21], ['girouette', 152.5, 33], ['traversée', 188, 33], ['vents croisés', 238, 31]
 ] : numero === 7 ? [
   ['corniche du puits', 16, -6], ['seconde corniche', 20, -12], ['fond du puits', 25.5, -20], ['page 8', 31, -20], ['première lanterne vivante', 50, -20], ['première coquille', 60, -22],
   ['grande caverne', 93.6, -30], ['trois coquilles', 124, -30], ['gouffre', 128, -31], ['fond du gouffre', 150, -42], ['boyau', 165.2, -42], ['dernière coquille', 188.6, -42],
@@ -378,6 +389,161 @@ Object.assign(parties, {
     for (const [i, x, h, bx, bh] of [[0, 31, 0, 38, -7], [1, 53, 5, 70, 16.5], [2, 97, 13, 112, 9.5]])
       verifier(`plume ${i + 1}`, !!atteindre(pose(x, h, 5), { x: bx, h: bh }, { arrivee: (f) => f.plumes[i] }));
   },
+});
+
+// Niveau 9 : pour les énigmes, le but est loin des chemins ; on avance donc de croisement en croisement.
+const par = (e, points) => { for (const [nom, x, h, arrivee] of points) { const f = atteindre(e, { x, h }, arrivee ? { arrivee } : {}); if (!verifier(nom, !!f)) return null; e = f; } return e; };
+const en = (x0, x1, h0, h1) => (f) => f.x > x0 * T && f.x < x1 * T && -f.y > h0 * T && -f.y < h1 * T;
+const tourner = (e, dire = () => {}) => { M.avancer(e, { dir: 0, hou: true }, DT, dire); for (let i = 0; i < 120; i++) M.avancer(e, { dir: 0 }, DT, dire); return e; };
+Object.assign(parties, {
+  'n9-debut': () => suivre(M.creer(), 'bord du grand vent', 'avant les rafales'),
+  'n9-rafales': () => suivre(pose(63, 11, 9), 'premier rocher', 'après les rafales'),
+  'n9-salle': () => par(pose(98, 11, 9), [['bonne galerie', 112, 22.6, en(110, 118, 21, 25)], ['sortie de la salle', 126, 21]]),
+  'n9-salle-retours'() {
+    for (const [nom, x, h, d] of [['galerie du bas', 117, 12, en(114, 118, 11, 14)], ['galerie du milieu', 117, 17, en(114, 118, 16, 19)]]) par(pose(104, 11, 9), [[nom, x, h, d], [`${nom} : retour à l’entrée`, 98, 11]]);
+    // garder les ailes ouvertes sans rien faire d'autre ramène dehors, devant l'entrée
+    const e = pose(105.7, 11, 9); let min = 999; for (let i = 0; i < 120 * 9; i++) { M.avancer(e, { dir: 0, saut: true, appui: i === 0 }, DT, () => {}); min = Math.min(min, e.x / T); }
+    verifier('la colonne laissée à elle-même ramène à l’entrée', min < 97 && e.coeurs === 3);
+  },
+  'n9-girouette'() {
+    const a = pose(131, 21, 9); par(a, [['le vent tombe', 148, 11, en(146, 150, 10, 12.5)], ['retour vers la girouette', 134, 21]]);
+    par(tourner(pose(131, 21, 9)), [['le vent monte', 152.5, 33]]);
+  },
+  'n9-girouette-verrou'() { bloque('falaise infranchissable sans tourner la girouette', pose(140, 10, 9), { x: 152.5, h: 33 }, 110, (f) => { f.girouettes[0] = 0; }); },
+  'n9-traversee': () => par(tourner(pose(157, 33, 9)), [['traversée', 186.5, 33]]),
+  'n9-traversee-verrou'() { bloque('gouffre infranchissable vent contraire', pose(157, 33, 9), { x: 186.5, h: 33 }, 80, (f) => { f.girouettes[1] = 0; }); },
+  'n9-croises'() {
+    const e = tourner(pose(187, 33, 9)); verifier('une seule girouette tourne à la fois', e.girouettes[2] === 1 && e.girouettes[3] === 0);
+    e.girouettes[3] = 1; e.x = 204 * T; e.surX = e.x;
+    const f = par(e, [['descente', 212, 24, en(210, 222, 22, 25)], ['remontée', 224, 34, en(222, 226, 31, 36)], ['sortie', 238, 31]]); verifier('le niveau se termine', !!f && !!atteindre(f, { x: 247, h: 31 }, { arrivee: (q) => q.fini }));
+  },
+  'n9-croises-retours'() {
+    for (const [nom, a, b, pts] of [['les deux au départ', 0, 0, [['en haut', 218, 46, en(214, 222, 44, 48)], ['au fond', 224, 13]]], ['bas puis bas', 1, 0, [['en bas', 218, 23, en(214, 222, 22, 26)], ['au fond', 224, 13]]]]) {
+      const e = Object.assign(pose(204, 33, 9)); e.girouettes[2] = a; e.girouettes[3] = b; console.log(`(${nom})`); par(e, [...pts, ['retour aux girouettes', 188, 33]]);
+    }
+  },
+  'n9-croises-haut'() { // haut puis haut : ailes ouvertes, le vent ramène tout seul aux girouettes
+    const e = pose(204, 33, 9); e.girouettes[3] = 1; let haut = 0;
+    for (let i = 0; i < 120 * 25 && !(haut > 50 && e.auSol); i++) { M.avancer(e, { dir: e.x < 206 * T && haut < 40 ? 1 : 0, saut: true, appui: i === 0 }, DT, () => {}); haut = Math.max(haut, -e.y / T); }
+    verifier('le vent du haut ramène à la corniche', haut > 50 && e.auSol && e.coeurs === 3 && e.y === -33 * T && !!atteindre(e, { x: 188, h: 33 }));
+  },
+  ...Object.fromEntries([[0, 0], [1, 0], [0, 1]].map(([a, b], i) => [`n9-croises-verrou${i + 1}`, () => { const e = pose(224, 13, 9); const fixer = (f) => { f.girouettes[2] = a; f.girouettes[3] = b; }; fixer(e);
+    if (b) { e.x = 218 * T; e.y = -44 * T; } bloque(`sortie fermée avec les girouettes ${a}${b}`, e, { x: 238, h: 31 }, 90, fixer); }])),
+  'n9-plumes'() {
+    par(pose(104, 11, 9), [['plume 1', 119.5, 7.2, (f) => f.plumes[0]], ['retour depuis la plume 1', 98, 11]]);
+    par(pose(148, 10, 9), [['plume 2', 142.5, 11.6, (f) => f.plumes[1]], ['retour depuis la plume 2', 134, 21]]);
+    par(pose(204, 33, 9), [['plume 3', 218, 46, (f) => f.plumes[2]], ['retour depuis la plume 3', 188, 33]]);
+  },
+});
+
+// Difficulté du parcours : un joueur qui réagit avec 0,3 s de retard et se laisse parfois distraire
+function maladroit(sections) {
+    let graine = 11; const alea = () => { graine = (graine * 16807) % 2147483647; return graine / 2147483647; };
+    for (const [nom, x0, h0, x1, maxi] of sections) {
+      let coups = 0, chutes = 0, arrives = 0; const ESSAIS = 40;
+      for (let essai = 0; essai < ESSAIS; essai++) {
+        const e = pose(x0, h0, 9), file = Array.from({ length: 6 }, () => ({ dir: 0 })); e.t = alea() * 30;
+        let joue = { dir: 0 }, avant = false, distrait = 0, tenu = { n: 0 }, fini = false;
+        for (let i = 0; i < 120 * 70 && !fini; i++) {
+          if (i % 6 === 0) {
+            const a = { dir: 1, saut: false }, devant = (x, d) => x > e.x - 20 && x - e.x < d, h = -e.y / T;
+            if (e.corde >= 0) { const q = M.noeud(e.corde, e.t), r = M.noeud(e.corde, e.t - 0.05); a.saut = q.x > q.ax - 10 && q.x > r.x && !avant; }
+            else {
+              const proche = (d) => M.N.tonneaux.some((_, k) => M.tonneauxDe(k, e.t).some((q) => devant(q.x, d) && q.y - e.y < 60 && q.y - e.y > -170))
+                || M.N.canons.some((_, k) => { const q = M.canon(k, e.t).boulet; return q && devant(q.x, d * 1.3) && q.y > e.y - 70 && q.y < e.y + 10; })
+                || M.N.ennemis.some((_, k) => { const m = M.ennemi(k, e.t); return !e.morts[k] && devant(m.x, d * 0.65) && Math.abs(m.y - e.y) < 50; }), danger = proche(170);
+              if (proche(330)) a.dir = 0;
+              const appuiSous = (x) => M.sols.some((s) => x > s.x && x < s.x + s.w && s.y >= e.y - 4 && s.y < e.y + 6 * T);
+              const mur = M.sols.some((s) => s.x > e.x && s.x - e.x < 70 && s.y < e.y - 4 && s.y + s.h > e.y - 30);
+              const vide = !appuiSous(e.x + 60);
+              if (vide && e.auSol) { const k = M.N.cordes.findIndex((c) => c[0] * T > e.x); if (k >= 0 && h > 2) { const q = M.noeud(k, e.t + 0.6); a.dir = q.x < q.ax - 60 || e.x < q.ax - 420 ? 1 : 0; a.saut = q.x < q.ax - 90; if (!a.saut) a.dir = 0; } else a.saut = true; }
+              else if (danger || mur) a.saut = true;
+              if (!e.auSol && (tenu.n > 0 || vide)) a.saut = !(e.vy > 60 && e.ailes > 0 && avant) ;
+              tenu.n = a.saut ? 6 : tenu.n - 1;
+            }
+            if (e.auSol && a.saut && (tenu.sol = (tenu.sol || 0) + 1) > 8) { a.saut = false; tenu.sol = 0; } // il relâche avant de ressauter
+            if (distrait-- > 0) a.dir = 0; else if (alea() < 0.015) distrait = 8;
+            file.push(a); joue = file.shift();
+          }
+          M.avancer(e, { dir: joue.dir, saut: joue.saut, appui: joue.saut && !avant }, DT, (n) => {
+            if (n === 'blesse') coups++; if (n === 'chute') chutes++;
+            if (n === 'evanoui') e.coeurs = 3;
+          }); avant = joue.saut;
+          fini = e.auSol && e.x > x1 * T;
+        }
+        if (fini) arrives++;
+      }
+      verifier(`${nom} : ${arrives}/${ESSAIS} arrivées, ${(coups / ESSAIS).toFixed(1)} blessures et ${(chutes / ESSAIS).toFixed(1)} chutes en moyenne`, arrives >= ESSAIS * 0.9 && (coups + chutes) / ESSAIS <= maxi);
+    }
+}
+Object.assign(parties, {
+  'n11-poupe': () => suivre(M.creer(), 'après les tonneaux', 'avant les cordes'),
+  'n11-cordes': () => par(pose(60, 3, 9), [['première corde', 67, 5, (f) => f.corde === 0], ['deuxième corde', 75.5, 5, (f) => f.corde === 1], ['troisième corde', 84, 5, (f) => f.corde === 2], ['après les cordes', 91.5, 3]]),
+  'n11-cordes-verrou'() { bloque('vide infranchissable sans les cordes', pose(60, 3, 9), { x: 91.5, h: 3 }, 90, (f) => { f.corde = -1; f.lache = 1; }); },
+  'n11-grand-pont': () => suivre(pose(91.5, 3, 9), 'premier trou', 'pied du mât'),
+  'n11-cale': () => par(pose(100, -2, 9), [['sortie de la cale', 119, 3]]),
+  'n11-mat': () => suivre(pose(131.8, 3, 9), 'milieu du mât', 'la proue'),
+  'n11-plumes'() {
+    par(pose(60, 3, 9), [['plume 1', 75.5, 8.6, (f) => f.plumes[0]], ['retour depuis la plume 1', 91.5, 3]]);
+    par(pose(103, 3, 9), [['plume 2', 99.2, -1.1, (f) => f.plumes[1]], ['retour depuis la plume 2', 119, 3]]);
+    par(pose(133.5, 18, 9), [['plume 3', 127.6, 22.6, (f) => f.plumes[2]], ['retour depuis la plume 3', 140.8, 20]]);
+  },
+  'n11-maladroit': () => maladroit([['la poupe', 1.5, 0, 31, 1.5], ['les canons', 31, 3, 59.5, 2], ['les cordes', 60, 3, 90.5, 2], ['le grand pont', 91.5, 3, 130.5, 2.5]]),
+  // Un joueur lent (0,35 s de retard) et distrait : le perroquet doit être battu sans trop de casse ; sans hululer, jamais
+  'n11-perroquet'() {
+    let graine = 7; const alea = () => { graine = (graine * 16807) % 2147483647; return graine / 2147483647; };
+    let coups = 0, retours = 0, gagnes = 0, temps = 0; const ESSAIS = 12;
+    for (let essai = 0; essai <= ESSAIS; essai++) {
+      const muet = essai === ESSAIS, e = pose(145, 6, 9), file = Array.from({ length: 7 }, () => ({ dir: 0 })); let avant = false, hou = -9, J = {}, distrait = 0;
+      for (let i = 0; i < 120 * (muet ? 60 : 200) && !e.fini; i++) {
+        if (i % 6 === 0) {
+          const b = e.boss, dx = b.x - e.x, a = { dir: 0, saut: false, hou: false }, milieu = 165 * T;
+          const danger = b.plumes.find((q) => q.t > 0.9 && (q.x - e.x) * q.vx < 0 && Math.abs(q.x - e.x) < (q.genre === 'boulet' ? 190 : 150));
+          if (b.etat === 'attente') a.dir = 1;
+          else if (danger) { a.saut = true; a.dir = 0; }
+          else if (b.etat === 'annonce' && !muet && b.t > 0.5 && e.t - hou > 0.9) { a.hou = true; hou = e.t; }
+          else if (b.etat === 'plonge') a.dir = -Math.sign(dx) || 1;
+          else if (b.etat === 'etourdi') { if (Math.abs(dx) > 20) a.dir = Math.sign(dx); a.saut = Math.abs(dx) < 110 && e.vy <= 0; }
+          else if (Math.abs(e.x - milieu) > 4 * T) a.dir = Math.sign(milieu - e.x);
+          if (distrait-- > 0) { a.dir = 0; a.saut = false; } else if (alea() < 0.02) distrait = 8;
+          file.push(a);
+          var joue = file.shift();
+        }
+        M.avancer(e, { dir: joue.dir, saut: joue.saut, appui: joue.saut && !avant, hou: joue.hou && i % 6 === 0 }, DT, (n) => { J[n] = (J[n] || 0) + 1; }); avant = joue.saut;
+      }
+      if (muet) { verifier('le perroquet est imbattable sans hululer', !e.vaincu && e.boss.pv === 3); continue; }
+      coups += J.blesse || 0; retours += J.evanoui || 0; gagnes += e.fini ? 1 : 0; temps += e.t;
+    }
+    verifier(`perroquet battu ${gagnes} fois sur ${ESSAIS} : ${(coups / ESSAIS).toFixed(1)} blessures, ${(retours / ESSAIS).toFixed(1)} évanouissements, ${(temps / ESSAIS).toFixed(0)} s en moyenne`, gagnes === ESSAIS && retours / ESSAIS < 1.5);
+  },
+});
+
+Object.assign(parties, {
+  'n12-lanternes'() {
+    for (const N of NIVEAUX.filter((n) => n.tonneaux)) {
+      M.charger(N); const pres = N.lanternes.filter((l) => N.tonneaux.some((_, i) => { for (let t = 0; t < N.tonneaux[i].per; t += 0.02) if (M.tonneauxDe(i, t).some((q) => Math.abs(q.x / T - l.x) < 0.9 && Math.abs(-q.y / T - l.h) < 1)) return true; return false; }));
+      verifier(`${N.nom} : aucun tonneau ne roule sur une lanterne ${pres.map((l) => l.x)}`, !pres.length);
+    }
+  },
+  'n12-pont': () => suivre(M.creer(), 'haut de l’escalier', 'haut de l’escalier'),
+  'n12-cordes': () => par(pose(28, 3, 9), [['première corde', 35, 5, (f) => f.corde === 0], ['deuxième corde', 43.5, 5, (f) => f.corde === 1], ['l’îlot', 51, 3], ['troisième corde', 59, 5, (f) => f.corde === 2], ['quatrième corde', 67.5, 5, (f) => f.corde === 3], ['pied du grand mât', 74.5, 3]]),
+  'n12-mat': () => suivre(pose(74.5, 3, 9), 'première colonne de vent', 'le nid du perroquet'),
+  'n12-mat-verrou'() { bloque('mât infranchissable sans hululer', pose(86, 3, 9), { x: 98.6, h: 12 }, 60, (f) => { f.girouettes.fill(0); }); },
+  'n12-vol': () => suivre(pose(98, 22, 9), 'le château arrière', 'le château arrière'),
+  'n12-chateau': () => suivre(pose(140.5, 18, 9), 'haut du château', 'devant Nelson'),
+  'n12-plumes'() {
+    par(pose(28, 3, 9), [['plume 1', 39.3, 9, (f) => f.plumes[0]], ['retour depuis la plume 1', 51, 3]]);
+    par(pose(86, 3, 9), [['porté par le vent', 90, 13, (f) => -f.y > 12.5 * T], ['plume 2', 78.5, 13, (f) => f.plumes[1]], ['retour depuis la plume 2', 86, 3]]);
+    par(pose(163.5, 21, 9), [['plume 3', 166, 17.9, (f) => f.plumes[2]], ['retour depuis la plume 3', 186, 21]]);
+  },
+  'n12-nez'() {
+    for (const [nom, avec] of [['le duel commence avec le nez', true], ['sans le nez, Mirette prévient', false]]) {
+      const e = pose(187, 21, 9), J = {}; e.nez = avec;
+      for (let i = 0; i < 240; i++) M.avancer(e, { dir: 1 }, DT, (n) => { J[n] = (J[n] || 0) + 1; });
+      verifier(nom, avec ? J.duel === 1 && !J.sansNez : J.sansNez === 1 && !J.duel);
+    }
+  },
+  'n12-maladroit': () => maladroit([['l’escalier', 1.5, 0, 28.5, 1.5], ['les cordes', 29, 3, 73, 3], ['le château arrière', 140.5, 18, 163, 1.5], ['la cale et les canons', 163.5, 21, 185.5, 2]]),
 });
 
 // Sans argument : toutes les parties en parallèle. Avec un nom : cette partie seule.

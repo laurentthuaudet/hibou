@@ -1,4 +1,4 @@
-// Musique du duel : une chanson de marins à deux temps, en ré mineur. Tout est programmé d'avance sur l'horloge audio,
+// Musique du duel (niveau 12) : une chanson de marins à deux temps, en ré mineur. Tout est programmé d'avance sur l'horloge audio,
 // jamais au rythme des images : c'est ce qui garde la mesure régulière.
 (function () {
   const D = globalThis.DUEL, S = globalThis.SON;

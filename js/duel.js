@@ -1,4 +1,4 @@
-// Règles du duel musical (prototype du Vol 3). Aucun accès à la page : tourne aussi dans Node (tests/duel.mjs).
+// Règles du duel musical (niveau 12). Aucun accès à la page : tourne aussi dans Node (tests/duel.mjs).
 // Nelson joue une phrase (l'appel), Plumo la rend (la réponse), sans que la mesure s'arrête jamais.
 (function () {
   // Une lettre par demi-temps : h = hou, g = gauche, d = droite, M = note chantée par Mirette, . = silence.
@@ -12,9 +12,10 @@
       ['h.M.h.M.g.M.d.M.', [62, 74, 65, 74, 64, 72, 69, 74], 'Dm Bb C Dm'], ['gdM.gdM.h.M.hhM.', [62, 69, 74, 60, 67, 72, 65, 70, 64, 64, 73], 'Dm C Bb A'], ['h.gdM.h.g.dhM.h.', [69, 65, 69, 74, 70, 65, 72, 69, 74, 62], 'Dm Gm F Dm']] },
   ];
   const SOUFFLE = 2, ELAN = 2; // temps de repos avant l'appel, et d'élan avant la réponse : on voit venir la première note
+  const LENT = 0.82; // « Plus lentement », proposé après une manche perdue
   const P = { coeurs: 3, fenetre: 0.17, parfait: 0.07, seuil: 0.65, retardMin: -0.06, retardMax: 0.18 };
 
-  const noire = (e) => 60 / PHASES[e.phase].bpm;
+  const noire = (e) => 60 / (PHASES[e.phase].bpm * (e.lent ? LENT : 1));
   const phrase = (e) => PHASES[e.phase].phrases[e.phrase][0];
   const debutAppel = (e) => SOUFFLE * noire(e);
   const debutReponse = (e) => (SOUFFLE + ELAN + phrase(e).length / 2) * noire(e);
@@ -26,7 +27,7 @@
   function accord(e, b) { const n = phrase(e).length / 2, q = ((b % (SOUFFLE + n)) + SOUFFLE + n) % (SOUFFLE + n); return q < SOUFFLE ? 'A' : PHASES[e.phase].phrases[e.phrase][2].split(' ')[(q - SOUFFLE) >> 1]; }
 
   // `retard` : décalage habituel du joueur, appris au fil des notes (son Bluetooth, écran lent…)
-  const creer = (phase = 0, retard = 0) => ({ phase, phrase: 0, t: -2 * (60 / PHASES[phase].bpm) - 0.3, coeurs: P.coeurs, retard, jugees: {}, fausses: 0, essais: 0, fini: false, perdu: false });
+  const creer = (phase = 0, retard = 0, lent = false) => ({ phase, phrase: 0, t: -2 * noire({ phase, lent }) - 0.3, coeurs: P.coeurs, retard, lent, jugees: {}, fausses: 0, essais: 0, fini: false, perdu: false });
 
   function avancer(e, dt, dire = () => {}) {
     if (e.fini || e.perdu) return;

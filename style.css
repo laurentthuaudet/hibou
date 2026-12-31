@@ -80,3 +80,22 @@ body.au-doigt #panneau { bottom: auto; top: 116px; font-size: 16px; }
   .titre #carte .sous-titre { font-size: 20px; margin-bottom: 8px; }
   .volume #carte-autres { display: grid; grid-template-columns: 1fr 1fr; }
 }
+
+/* Poursuite (niveau 10) : l'action est en bas, les messages passent en haut */
+body.poursuite #panneau, body.au-doigt.poursuite #panneau { bottom: auto; top: 84px; }
+body.poursuite #compteurs { padding: 5px 12px; border-radius: 8px; background: #0b1a26b0; }
+body.poursuite #tactile [data-t=saut] { right: 22px; bottom: calc(max(22px, env(safe-area-inset-bottom)) + 84px); }
+body.poursuite #tactile [data-t=bas] { right: 22px; bottom: max(22px, env(safe-area-inset-bottom)); font-size: 22px; }
+body.poursuite #tactile [data-t=hou] { right: 108px; bottom: calc(max(22px, env(safe-area-inset-bottom)) + 42px); font-size: 18px; }
+/* Écran bas (téléphone couché) : la barre du boss laisse la place au combat */
+@media (max-height: 480px) { #boss { transform: translateX(-50%) scale(0.7); transform-origin: 50% 0; top: 8px; } }
+
+/* Duel musical (niveau 12) : trois gros boutons, la portée reste visible en haut */
+body.duel #compteurs { display: none; }
+body.duel #boss { top: 62px; }
+body.duel #panneau, body.au-doigt.duel #panneau { bottom: auto; top: 46%; pointer-events: none; }
+body.duel #tactile [data-t=saut], body.duel #tactile [data-t=bas] { display: none; }
+body.duel #tactile button { width: 84px; height: 84px; }
+body.duel #tactile [data-t=droite] { left: 118px; }
+body.duel #tactile [data-t=hou] { right: 22px; bottom: max(22px, env(safe-area-inset-bottom)); width: 108px; height: 108px; font-size: 24px; }
+@media (max-height: 480px) { body.duel #boss { top: 12px; } }
