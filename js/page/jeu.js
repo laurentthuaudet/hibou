@@ -219,8 +219,8 @@
       case 'cloche': vue.cloche = 1; vue.secousse = 0.5; eclat(N.cloche.x * T, -N.cloche.h * T + 60, 30, { lumiere: true, r: 8, v: 320, g: 0, duree: 1.4 }); setTimeout(() => etat === 'jeu' && regarder(N.textes.cloche, N.cloche), 900); break;
       case 'rencontre': regarder(N.textes.rencontre, N.maitres[0]); break;
       case 'nez': vue.secousse = 0.1; eclat(d.x, d.y, 24, { lumiere: true, r: 7, v: 220, g: 0, duree: 1 }); carte(N.textes.nez); break;
-      case 'sansNez': message(N.textes.sansNez, 4); break;
-      case 'duel': retenir(false); regarder(N.textes.duel, N.maitres[0], ouvrirDuel); break;
+      case 'coincee': vue.secousse = 0.05; message(N.textes.coincee, 3); break;
+      case 'duel': retenir(false); regarder(d.oubli ? [...N.textes.sansNez, ...N.textes.duel] : N.textes.duel, N.maitres[0], ouvrirDuel); break;
       case 'fin': fin(); break;
     }
   }

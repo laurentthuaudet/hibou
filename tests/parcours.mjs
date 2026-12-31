@@ -562,12 +562,16 @@ Object.assign(parties, {
     par(pose(86, 3, 9), [['porté par le vent', 90, 13, (f) => -f.y > 12.5 * T], ['plume 2', 78.5, 13, (f) => f.plumes[1]], ['retour depuis la plume 2', 86, 3]]);
     par(pose(163.5, 21, 9), [['plume 3', 166, 17.9, (f) => f.plumes[2]], ['retour depuis la plume 3', 186, 21]]);
   },
+  'n12-nez-verrou'() { bloque('impossible de quitter le nid par les airs sans le nez', pose(80, 33, 9), { x: 140.5, h: 18 }, 90, (f) => { f.nez = false; }); },
   'n12-nez'() {
-    for (const [nom, avec] of [['le duel commence avec le nez', true], ['sans le nez, Mirette prévient', false]]) {
-      const e = pose(187, 21, 9), J = {}; e.nez = avec;
-      for (let i = 0; i < 240; i++) M.avancer(e, { dir: 1 }, DT, (n) => { J[n] = (J[n] || 0) + 1; });
-      verifier(nom, avec ? J.duel === 1 && !J.sansNez : J.sansNez === 1 && !J.duel);
+    for (const [nom, avec] of [['le duel commence avec le nez', true], ['sans le nez, Mirette le donne et le duel commence', false]]) {
+      const e = pose(187, 21, 9), J = []; e.nez = avec;
+      for (let i = 0; i < 240; i++) M.avancer(e, { dir: 1 }, DT, (n, d) => { if (n === 'duel') J.push(d.oubli); });
+      verifier(nom, J.length === 1 && J[0] === !avec && e.nez);
     }
+    // Partout où l'on se pose dans le nid, on prend le nez ; avant cela, sa girouette ne tourne pas
+    verifier('le nez se prend partout dans le nid', Array.from({ length: 29 }, (_, i) => 94.8 + i * 0.25).every((x) => { const e = pose(x, 30, 9); M.avancer(e, { dir: 0 }, DT, () => {}); return e.nez; }));
+    const g = pose(98, 34, 9), J = []; M.avancer(g, { dir: 0, hou: true }, DT, (n) => J.push(n)); verifier('girouette du nid coincée sans le nez', g.girouettes[3] === 0 && J.includes('coincee') && !g.nez);
   },
   'n12-maladroit': () => maladroit([['l’escalier', 1.5, 0, 28.5, 1.5], ['les cordes', 29, 3, 73, 3], ['le château arrière', 140.5, 18, 163, 1.5], ['la cale et les canons', 163.5, 21, 185.5, 2]]),
 });

@@ -49,7 +49,7 @@
       { z: [80, 96, 32, 37], dirs: ['d', 'g'], g: 1 },
       { z: [100.2, 138.5, 25, 33], dirs: ['g', 'd'], g: 3 },
     ],
-    girouettes: [{ x: 83, h: 3, teinte: '#ffb85c' }, { x: 80.1, h: 21.5, teinte: '#7fd0ff' }, { x: 93, h: 21, teinte: '#a6e07a' }, { x: 95.8, h: 30, teinte: '#ff9d6b' }],
+    girouettes: [{ x: 83, h: 3, teinte: '#ffb85c' }, { x: 80.1, h: 21.5, teinte: '#7fd0ff' }, { x: 93, h: 21, teinte: '#a6e07a' }, { x: 95.8, h: 30, teinte: '#ff9d6b', nez: true }],
     ennemis: [
       { type: 'matelot', x0: 21, x1: 25, h: 3, v: 1.1 },
       { type: 'sabreur', x0: 76, x1: 81, h: 3, v: 1 },
@@ -60,7 +60,7 @@
     ],
     lanternes: [{ x: 29, h: 3 }, { x: 51, h: 3 }, { x: 74.5, h: 3 }, { x: 98.6, h: 12 }, { x: 99.3, h: 30 }, { x: 140.5, h: 18 }, { x: 163.5, h: 21 }, { x: 186.6, h: 21 }],
     plumes: [{ x: 39.3, h: 9 }, { x: 78.5, h: 13 }, { x: 166, h: 17.9 }],
-    nez: { x: 97.6, h: 30 },
+    nez: { x: 95.8, h: 30, x0: 94.6, x1: 102 }, // accroché à la girouette du nid : elle ne tourne pas tant qu'on ne l'a pas pris
     pages: [],
     panneaux: [
       { x: 85, h: 3, texte: 'La girouette commande le vent de sa couleur : fais « hou » ({hou}), puis garde Saut enfoncé pour monter.' },
@@ -98,8 +98,9 @@
         { classe: 'bas', titre: 'Mirette', html: '<p>« Le perroquet l’a volé. Si on le retrouve, il nous ramènera peut-être ! »</p>', bouton: 'On y va ensemble' },
       ],
       lecons: {},
-      nez: { classe: 'bas', titre: 'Le nid du perroquet', html: '<p>Des boutons, trois cuillères, un dé à coudre… et un nez en or.</p><p>« Il est tout là-bas, à l’arrière », dit Mirette. « Et le vent peut nous y porter ! »</p>', bouton: 'Prendre le nez' },
-      sansNez: 'Mirette : « Le nez ! Il est resté dans le nid, en haut du mât ! »',
+      nez: { classe: 'bas', titre: 'Le nid du perroquet', html: '<p>Des boutons, trois cuillères, un dé à coudre… et, coincé dans la girouette, un nez en or.</p><p>« Il est tout là-bas, à l’arrière », dit Mirette. « La girouette est libre : le vent peut nous y porter ! »</p>', bouton: 'Prendre le nez' },
+      coincee: 'La girouette est coincée : quelque chose brille dedans.',
+      sansNez: [{ classe: 'bas', titre: 'Mirette', html: '<p>« Tu cherches le nez ? Tu l’avais oublié dans le nid ! »</p><p>Elle le sort de sous son aile. « Heureusement que je suis là. »</p>', bouton: 'Merci, Mirette !' }],
       duel: [
         { classe: 'bas', titre: 'Capitaine Nelson', html: '<p>« Mon nez ! Alors c’est toi qui l’avais ! »</p>', bouton: 'C’est ton perroquet !' },
         { classe: 'bas', titre: 'Capitaine Nelson', html: '<p>« C’est ce qu’on va voir. Un menteur, ça chante faux. »</p><p>Il frappe le pont de sa jambe de bois, et tout le bateau se met à battre la mesure.</p>', bouton: 'Relever le défi' },

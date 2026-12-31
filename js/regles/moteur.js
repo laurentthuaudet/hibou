@@ -48,7 +48,7 @@
       cristaux.forEach((s, i) => { if (pres(Math.max(s.x, Math.min(s.x + s.w, e.x)), s.y)) e.cristaux[i] = P.dureeCristal; });
       N.ennemis.forEach((m, i) => { if (PEUREUX.includes(m.type) && !e.morts[i]) { const q = ennemi(i, e.t); if (pres(q.x, q.y)) e.fuite[i] = P.dureeFuite; } });
       portes.forEach((s, i) => { if (!s.aspect && pres(s.x + s.w / 2, Math.max(s.y, Math.min(s.y + s.h, e.y)))) { if (!e.portes[i]) dire('porte', { x: s.x + s.w / 2, y: s.y + s.h / 2 }); e.portes[i] = P.dureePorte; } });
-      N.girouettes.forEach((q, i) => { if (pres(q.x * T, (-q.h - 1.5) * T)) { e.girouettes[i]++; dire('girouette', { i, x: q.x * T, y: (-q.h - 2) * T }); } });
+      N.girouettes.forEach((q, i) => { if (pres(q.x * T, (-q.h - 1.5) * T)) { if (q.nez && !e.nez) { dire('coincee', { x: q.x * T, y: (-q.h - 2) * T }); return; } e.girouettes[i]++; dire('girouette', { i, x: q.x * T, y: (-q.h - 2) * T }); } });
       if (e.boss && N.boss.qui === 'perroquet' && pres(e.boss.x, e.boss.y)) houPerroquet(e, dire);
       if (e.boss && e.boss.ombre && pres(e.boss.x, e.boss.y)) { e.boss.ombre = false; dire('dissipe', { x: e.boss.x, y: e.boss.y - 40 }); }
     }
@@ -314,8 +314,9 @@
       if (e.lecon < g.lecon && e.x > g.x * T - 30 && e.y < -(g.h - 2) * T) { e.lecon = g.lecon; dire('lecon', { lecon: g.lecon, x: g.x * T, y: -g.h * T }); }
     }
     if (N.rencontreX && !e.vol && e.x > N.rencontreX * T) { e.vol = true; dire('rencontre'); }
-    if (N.nez && !e.nez && Math.abs(e.x - N.nez.x * T) < 40 && Math.abs(e.y + N.nez.h * T) < 60) { e.nez = true; dire('nez', { x: N.nez.x * T, y: -N.nez.h * T - 20 }); }
-    if (N.duel) { if (!e.duel && e.auSol && e.x > N.duel.x * T) { if (e.nez) { e.duel = true; dire('duel'); } else if (!e.averti) { e.averti = true; dire('sansNez'); } } }
+    // Le nez se prend depuis n'importe quel endroit du nid
+    if (N.nez && !e.nez && e.x > N.nez.x0 * T && e.x < N.nez.x1 * T && Math.abs(e.y + (N.nez.h + 1) * T) < 1.6 * T) { e.nez = true; dire('nez', { x: N.nez.x * T, y: -N.nez.h * T - 20 }); }
+    if (N.duel) { if (!e.duel && e.auSol && e.x > N.duel.x * T) { const oubli = !!N.nez && !e.nez; e.duel = e.nez = true; dire('duel', { oubli }); } } // oublié malgré tout ? Mirette l'a sur elle : jamais de blocage
     else if (N.finBoss) { if (e.vaincu && e.auSol && (e.repos += dt) > 1.8) { e.fini = true; dire('fin'); return; } }
     else if ((e.vol || N.finSansVol) && (e.auSol || N.finEnNage) && e.x > N.finX * T) { e.fini = true; dire('fin'); return; }
     if (e.y > -hauteurVide(e.x / T) * T) chuter(e, dire);

@@ -53,6 +53,7 @@
     peur: () => { for (const [f, v] of [[210, 0.3], [315, 0.2], [420, 0.16]]) ton(f, f * 0.7, 1.8, { vol: v }); souffle(300, 1, 1); },
     baudroie: () => { ton(140, 95, 0.35, { type: 'sawtooth', vol: 0.12 }); ton(1200, 700, 0.12, { vol: 0.08 }); },
     girouette: () => { ton(620, 880, 0.09, { type: 'triangle', vol: 0.12 }); ton(700, 520, 0.16, { type: 'triangle', vol: 0.1, quand: ctx.currentTime + 0.1 }); souffle(900, 0.4, 0.5); },
+    coincee: () => { ton(240, 225, 0.09, { type: 'triangle', vol: 0.16 }); ton(230, 210, 0.12, { type: 'triangle', vol: 0.14, quand: ctx.currentTime + 0.12 }); },
     emporte: () => souffle(620, 0.5, 0.5),
     rafaleAlerte: () => souffle(380, 0.9, 0.35),
     rafale: () => { souffle(1100, 1, 0.9); souffle(420, 1, 0.8); },
