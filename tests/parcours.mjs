@@ -16,6 +16,14 @@ import '../js/niveaux/niveau10.js'; // poursuite : testée par poursuite.mjs
 import '../js/niveaux/niveau11.js';
 import '../js/niveaux/niveau12.js';
 import './nage.js'; // zone d'essai : parties essai-
+import '../js/regles/base.js';
+import '../js/regles/objets.js';
+import '../js/regles/ocean.js';
+import '../js/regles/combat.js';
+import '../js/regles/corbeau.js';
+import '../js/regles/baleine.js';
+import '../js/regles/bateau.js';
+import '../js/regles/perroquet.js';
 import '../js/regles/moteur.js';
 const { MOTEUR: M, NIVEAUX } = globalThis, T = M.T, DT = 1 / 120;
 for (const n of NIVEAUX) n.lucioles.length = 0; // inutiles ici

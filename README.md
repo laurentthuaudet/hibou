@@ -43,13 +43,24 @@ Un nouveau fichier du jeu doit être ajouté à la liste de `sw.js` (vérifié p
 
 ## Fichiers
 
-- `js/niveaux/niveau01.js` à `js/niveaux/niveau12.js` : les niveaux, en cases, avec leurs couleurs et leurs textes. C'est ici qu'on déplace plateformes, ennemis et lucioles.
-- `js/regles/moteur.js` : règles et physique (réglages dans `P`, boss dans `BOSS` et `majBoss`, baleine dans `majBaleine`), sans dépendance à la page.
-- `js/dessin/dessin.js`, `js/son/son.js`, `js/page/jeu.js` : rendu, sons, commandes et interface.
-- `js/regles/poursuite.js`, `js/dessin/poursuite-vue.js` : règles et dessin du niveau 10.
-- `js/regles/duel.js`, `js/son/duel-son.js`, `js/dessin/duel-vue.js` : règles, musique et affichage du duel du niveau 12 ; `js/dessin/epilogue.js` : le retour du bateau.
-- `js/dessin/pirates.js` : dessin du bateau, de l'équipage, du perroquet et de Nelson.
-- `js/page/installation.js`, `sw.js`, `manifest.webmanifest`, `icons/` : installation et mode hors ligne.
+```
+js/
+  niveaux/   niveau01.js à niveau12.js
+  regles/    base, objets, ocean, combat, corbeau, baleine, bateau, perroquet, moteur ; poursuite ; duel
+  dessin/    outils, personnages, ciel, decor, ocean, dessin ; pirates ; poursuite-vue ; duel-vue ; epilogue
+  son/       son, duel-son
+  page/      jeu, installation
+```
+
+- `js/niveaux/` : les niveaux, en cases, avec leurs couleurs et leurs textes. C'est ici qu'on déplace plateformes, ennemis et lucioles.
+- `js/regles/` : règles et physique, sans aucun accès à la page. Les réglages sont dans `P` (`base.js`), l'avancée du jeu dans `moteur.js`, et chaque grand combat a son fichier. `poursuite.js` contient les règles du niveau 10, `duel.js` celles du duel du niveau 12.
+- `js/dessin/` : tout le rendu. `dessin.js` assemble l'image avec les fonctions des autres fichiers. `pirates.js` dessine le bateau, son équipage, le perroquet et Nelson. `poursuite-vue.js`, `duel-vue.js` et `epilogue.js` affichent leur propre scène.
+- `js/son/` : sons et musique, synthétisés.
+- `js/page/` : `jeu.js` (boucle, commandes, caméra, interface, sauvegarde) et `installation.js`.
+- `sw.js`, `manifest.webmanifest`, `icons/` : installation et mode hors ligne.
+
+Les fichiers se chargent dans l'ordre donné par `index.html`. Ceux de `regles/` partagent leurs fonctions par `REGLES`, ceux de `dessin/` par `PINCEAUX` : un fichier ne peut utiliser que ce qui est chargé avant lui.
+
 - `tests/essai-nage.html`, `tests/nage.js` : zone d'essai de la nage, sans décor (absente du menu).
 - `tests/parcours.mjs` : vérifie que les niveaux sont franchissables (`node tests/parcours.mjs`, ou une partie seule : `node tests/parcours.mjs n2-tour`).
 - `tests/poursuite.mjs` : un pilote automatique joue le niveau 10 (`node tests/poursuite.mjs 2` pour une seule partie).

@@ -1,6 +1,6 @@
 // Affichage et déroulement du duel musical (niveau 12). jeu.js l'ouvre, lui passe les touches et les images, et montre ses cartes.
 (function () {
-  const D = globalThis.DUEL, S = globalThis.SON, Z = globalThis.DUEL_SON, { hibou, lueur, ovale, etoile, MIRETTE } = globalThis.DESSIN.outils;
+  const D = globalThis.DUEL, S = globalThis.SON, Z = globalThis.DUEL_SON, { hibou, lueur, ovale, etoile, MIRETTE } = globalThis.PINCEAUX;
   let hote; // { carte(o), message(texte), menu(), gagne() } : fourni par jeu.js
   const $ = (id) => document.getElementById(id), toile = $('scene'), c = toile.getContext('2d'), TAU = Math.PI * 2;
   const calme = matchMedia('(prefers-reduced-motion: reduce)').matches;

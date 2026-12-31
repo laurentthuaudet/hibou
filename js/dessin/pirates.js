@@ -1,6 +1,6 @@
 // Dessin du bateau pirate (niveaux 11 et 12) : gréement, tonneaux, canons, cordes, équipage, perroquet, Nelson.
 (function () {
-  const M = globalThis.MOTEUR, T = M.T, TAU = Math.PI * 2, { hibou, lueur, ovale, MIRETTE } = globalThis.DESSIN.outils;
+  const M = globalThis.MOTEUR, T = M.T, TAU = Math.PI * 2, { hibou, lueur, ovale, MIRETTE } = globalThis.PINCEAUX;
   const hasard = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
   const trait = (c, couleur, l) => { c.strokeStyle = couleur; c.lineWidth = l; c.lineCap = 'round'; c.lineJoin = 'round'; };
   let cage = 0, avant = 0; // ouverture de la cage

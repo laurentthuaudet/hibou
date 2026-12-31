@@ -1,6 +1,6 @@
 // Dessin de la poursuite (niveau 10). Les règles sont dans poursuite.js ; jeu.js fait le lien.
 (function () {
-  const J = globalThis.POURSUITE, { hibou, lueur, ovale, MIRETTE } = globalThis.DESSIN.outils;
+  const J = globalThis.POURSUITE, { hibou, lueur, ovale, MIRETTE } = globalThis.PINCEAUX;
   const U = 48, { LARGE, HAUT } = J, TAU = Math.PI * 2, W = LARGE * U;
   const calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const hasard = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };

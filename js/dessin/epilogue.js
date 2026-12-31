@@ -1,6 +1,6 @@
 // Épilogue du Vol 3 : à l'aube, le bateau pirate ramène Plumo et Mirette à l'école de vol. jeu.js l'ouvre et lui passe les images.
 (function () {
-  const { hibou, lueur, ovale, bateauPirate, MIRETTE, GRAND_DUC } = globalThis.DESSIN.outils, TAU = Math.PI * 2;
+  const { hibou, lueur, ovale, bateauPirate, MIRETTE, GRAND_DUC } = globalThis.PINCEAUX, TAU = Math.PI * 2;
   const hasard = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
   const borne = (v, a, b) => Math.max(a, Math.min(b, v)), doux = (k) => k * k * (3 - 2 * k);
   const mel = (a, b, k) => `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * k)).join()})`;
