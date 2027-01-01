@@ -90,7 +90,7 @@
     const jet = dansJet(e);
     e.nage = jet || dansEau(e.x, e.y - 19, e.t);
     if (e.nage !== nageait) {
-      if (Math.abs(e.vy) > 160) dire('plouf', { x: e.x, y: e.y - 19, force: Math.abs(e.vy) });
+      if (Math.abs(e.vy) > 160) dire('plouf', { x: e.x, y: e.y - 19, force: Math.abs(e.vy), sort: e.vy < 0 });
       if (!e.nage) { e.libre = true; e.elan = 0; }
       else if (e.pique) { e.pique = false; e.elan = e.lecon >= 7 ? P.dureeElan : 0; e.fond = P.fondBond * T / 2; e.vy = P.plongeon; }
     }

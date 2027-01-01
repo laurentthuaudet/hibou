@@ -14,7 +14,7 @@
   }
   function gerbe(x, y, n, teintes, force = 4) { for (let i = 0; i < n; i++) { const a = Math.random() * TAU, v = force * (0.3 + Math.random()); eclats.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vie: 0.7, r: 3 + Math.random() * 5, teinte: teintes[i % teintes.length] }); } }
   // Sons déjà connus de son.js
-  const SONS = { aile: 'brasse', tonneau: 'craque', meche: 'tremble', tir: 'choc', abeilles: 'bulleAlerte', hou: 'hou', disperse: 'dissipe', blesse: 'blesse', traverse: 'grondement', atterrit: 'casse', section: 'lanterne', luciole: 'luciole', plume: 'plume', perdu: 'evanoui', fini: 'fin', rafaleAlerte: 'rafaleAlerte', rafale: 'rafale' };
+  const SONS = { aile: 'battement', tonneau: 'craque', meche: 'meche', tir: 'choc', abeilles: 'bulleAlerte', hou: 'hou', disperse: 'dissipe', blesse: 'blesse', traverse: 'traverse', atterrit: 'casse', section: 'lanterne', luciole: 'luciole', plume: 'plume', perdu: 'evanoui', fini: 'fin', rafaleAlerte: 'rafaleAlerte', rafale: 'rafale' };
   function evenement(e, nom, d) {
     globalThis.SON.jouer(SONS[nom]);
     if (nom === 'blesse') { secousse = 0.35; gerbe(e.x, e.y, 10, ['#8f6440', '#f0dcb4'], 5); }

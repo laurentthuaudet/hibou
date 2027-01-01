@@ -38,13 +38,25 @@
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.06); g.gain.setTargetAtTime(0, t + 0.08, 0.055);
     s.connect(q); q.connect(g); g.connect(maitre); s.start(t, Math.random() * 0.5, 0.42);
   }
+  // Souffle feutré : il passe par les fréquences `fs`, monte doucement et s'éteint sans claquer
+  function feutre(fs, duree, vol, { type = 'bandpass', q = 0.7, quand = 0 } = {}) {
+    const t = quand || ctx.currentTime, s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    s.buffer = bruit; s.loop = true; f.type = type; f.Q.value = q; fs.forEach((v, i) => (i ? f.frequency.exponentialRampToValueAtTime(v, t + duree * i / (fs.length - 1)) : f.frequency.setValueAtTime(v, t)));
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + duree * 0.3); g.gain.linearRampToValueAtTime(0, t + duree);
+    s.connect(f); f.connect(g); g.connect(maitre); s.start(t, Math.random() * 0.4, duree);
+  }
+  // Gouttes ou bulles : de petites notes qui montent, au hasard, autour de la fréquence f
+  const gouttes = (n, f, apres) => { for (let i = 0; i < n; i++) { const k = f * (0.8 + Math.random() * 0.6); ton(k, k * 1.5, 0.08, { vol: 0.045, quand: ctx.currentTime + apres + i * 0.07 + Math.random() * 0.05 }); } };
+  // Glace : de petits tintements qui ne tombent jamais deux fois pareil. `notes` : [fréquence, instant, durée, force]
+  const glace = (notes) => { for (const [f, d, duree, vol] of notes) { const k = 0.97 + Math.random() * 0.06, quand = ctx.currentTime + d; ton(f * k, f * k, duree, { vol, quand }); ton(f * k * 2.76, f * k * 2.76, duree * 0.45, { vol: vol * 0.3, quand }); } };
   const melodie = (ns, ecart, opt) => ns.forEach((n, i) => ton(n, n, 0.35, { ...opt, quand: ctx.currentTime + i * ecart }));
-  let serie = 0, derniere = 0;
+  let serie = 0, derniere = 0, entreVent = -9;
   const sons = {
     saut: () => ton(300, 520, 0.14, { type: 'triangle', vol: 0.16 }),
     battement: aile,
-    grondement: () => ton(48, 74, 0.95, { type: 'triangle', vol: 0.3 }),
-    hic: () => { ton(150, 430, 0.13, { vol: 0.3 }); ton(92, 60, 0.7, { vol: 0.32, quand: ctx.currentTime + 0.12 }); souffle(240, 0.8, 0.5); },
+    grondement: () => feutre([110, 170, 210], 1, 0.16, { type: 'lowpass' }), // la mer se gonfle, à peine audible
+    traverse: () => ton(48, 74, 0.95, { type: 'triangle', vol: 0.3 }),
+    hic: () => { ton(180, 270, 0.14, { vol: 0.07 }); feutre([150, 300, 140], 1.6, 0.2, { type: 'lowpass' }); }, // un petit « bloup », puis la marée qui monte
     eclatFendu: () => { ton(1400, 900, 0.12, { vol: 0.14 }); ton(140, 70, 0.15, { vol: 0.3 }); },
     eclat: () => melodie([659, 988, 1319], 0.07, { vol: 0.16 }),
     avalee: () => { souffle(1400, 1, 1); ton(300, 60, 0.9, { vol: 0.25 }); },
@@ -52,16 +64,16 @@
     echo: () => { ton(523, 523, 1.2, { vol: 0.16 }); ton(784, 784, 1.2, { vol: 0.1, quand: ctx.currentTime + 0.1 }); },
     peur: () => { for (const [f, v] of [[210, 0.3], [315, 0.2], [420, 0.16]]) ton(f, f * 0.7, 1.8, { vol: v }); souffle(300, 1, 1); },
     baudroie: () => { ton(140, 95, 0.35, { type: 'sawtooth', vol: 0.12 }); ton(1200, 700, 0.12, { vol: 0.08 }); },
-    girouette: () => { ton(620, 880, 0.09, { type: 'triangle', vol: 0.12 }); ton(700, 520, 0.16, { type: 'triangle', vol: 0.1, quand: ctx.currentTime + 0.1 }); souffle(900, 0.4, 0.5); },
+    girouette: () => { feutre([160, 320, 180], 0.8, 0.13, { type: 'lowpass', q: 0.3 }); ton(294, 294, 0.35, { vol: 0.03 }); ton(440, 440, 0.5, { vol: 0.026, quand: ctx.currentTime + 0.13 }); },
     coincee: () => { ton(240, 225, 0.09, { type: 'triangle', vol: 0.16 }); ton(230, 210, 0.12, { type: 'triangle', vol: 0.14, quand: ctx.currentTime + 0.12 }); },
-    emporte: () => souffle(620, 0.5, 0.5),
-    rafaleAlerte: () => souffle(380, 0.9, 0.35),
-    rafale: () => { souffle(1100, 1, 0.9); souffle(420, 1, 0.8); },
+    emporte: () => { const t = ctx.currentTime; if (t - entreVent < 1.5) return; entreVent = t; feutre([150, 290, 170], 1.4, 0.15, { type: 'lowpass', q: 0.3 }); }, // on glisse dans le vent ; au bord du courant, il ne se répète pas
+    rafaleAlerte: () => feutre([140, 230, 260], 1.1, 0.12, { type: 'lowpass', q: 0.3 }),
+    rafale: () => feutre([180, 400, 170], 1.7, 0.24, { type: 'lowpass', q: 0.3 }),
     nez: () => melodie([784, 988, 1175, 1568, 1976], 0.08, { vol: 0.15, type: 'triangle' }),
-    corde: () => { souffle(1500, 0.12, 0.35); ton(260, 340, 0.12, { type: 'triangle', vol: 0.12 }); },
+    corde: () => { feutre([520, 240], 0.16, 0.24, { type: 'lowpass' }); ton(175, 220, 0.16, { vol: 0.15 }); },
     tonneau: () => ton(95, 60, 0.35, { type: 'triangle', vol: 0.2 }),
     tonneauRebond: () => ton(170, 420, 0.2, { type: 'triangle', vol: 0.2 }),
-    meche: () => souffle(3200, 0.7, 0.16),
+    meche: () => [294, 330, 392].forEach((f, i) => ton(f, f * 0.97, 0.1, { vol: 0.1 + i * 0.025, quand: ctx.currentTime + i * 0.2 })), // trois petits « toc » avant le tir
     tir: () => { ton(120, 42, 0.3, { vol: 0.32 }); souffle(420, 0.25, 0.6); },
     ordre: () => { ton(180, 150, 0.22, { type: 'triangle', vol: 0.24 }); ton(210, 130, 0.45, { type: 'triangle', vol: 0.24, quand: ctx.currentTime + 0.26 }); },
     vise: () => ton(700, 980, 0.3, { type: 'triangle', vol: 0.1 }),
@@ -70,10 +82,10 @@
     bulle: () => ton(260, 520, 0.22, { vol: 0.2 }),
     bulleAlerte: () => ton(980, 1040, 0.08, { type: 'triangle', vol: 0.16 }),
     pop: () => { ton(620, 1300, 0.07, { vol: 0.2 }); souffle(2600, 0.07, 0.3); },
-    brasse: () => { souffle(500, 0.22, 0.35); ton(240, 360, 0.16, { vol: 0.1 }); },
-    plongeon: () => { souffle(420, 0.3, 0.45); ton(360, 150, 0.25, { vol: 0.12 }); },
-    bond: () => { souffle(700, 0.35, 0.6); ton(180, 760, 0.35, { type: 'triangle', vol: 0.2 }); },
-    plouf: () => { souffle(1100, 0.3, 0.6); ton(220, 90, 0.18, { vol: 0.16 }); },
+    brasse: () => feutre([200, 520, 180], 0.36, 0.34, { type: 'lowpass' }),
+    plongeon: () => { feutre([520, 320, 160], 0.5, 0.36, { type: 'lowpass' }); gouttes(3, 240, 0.12); },
+    bond: () => { feutre([220, 640, 300], 0.5, 0.44, { type: 'lowpass' }); gouttes(3, 420, 0.14); },
+    plouf: (d) => { const v = Math.min(1, 0.45 + (d?.force || 300) / 900); if (d?.sort) { feutre([420, 760, 380], 0.36, 0.28 * v, { type: 'lowpass' }); gouttes(4, 620, 0.1); } else { feutre([300, 680, 170], 0.55, 0.42 * v, { type: 'lowpass' }); gouttes(4, 300, 0.16); } }, // on entre : grave, avec des bulles ; on sort : quelques gouttes
     pose: () => souffle(300, 0.09, 0.3),
     luciole: () => {
       serie = ctx.currentTime - derniere < 0.8 ? Math.min(serie + 1, 9) : 0; derniere = ctx.currentTime;
@@ -99,13 +111,13 @@
     cloche: () => { for (const [f, v, d] of [[196, 0.3, 3.5], [392, 0.16, 2.6], [466, 0.12, 2.2], [588, 0.09, 1.6], [784, 0.07, 1.2]]) ton(f, f * 0.995, d, { vol: v }); },
     mirette: () => melodie([880, 1175, 988], 0.12, { vol: 0.12 }),
     hou: () => { ton(420, 400, 0.13, { vol: 0.22 }); ton(430, 330, 0.5, { vol: 0.28, quand: ctx.currentTime + 0.15 }); },
-    tremble: () => souffle(2600, 0.3, 0.35),
-    brise: () => { souffle(3800, 0.22, 0.6); ton(1900, 900, 0.12, { vol: 0.08 }); },
+    tremble: () => glace([[1180, 0, 0.06, 0.07], [1420, 0.09, 0.05, 0.06], [1060, 0.21, 0.06, 0.08], [1560, 0.28, 0.05, 0.06], [1250, 0.4, 0.07, 0.09]]), // la glace craquelle
+    brise: () => { ton(170, 70, 0.14, { vol: 0.22 }); feutre([1500, 500], 0.16, 0.3, { type: 'lowpass' }); glace([[1568, 0, 0.3, 0.1], [1175, 0.04, 0.34, 0.09], [1976, 0.09, 0.22, 0.06], [1319, 0.15, 0.28, 0.06], [1760, 0.23, 0.2, 0.04]]); }, // elle éclate en morceaux
     croa: () => { ton(330, 190, 0.26, { type: 'sawtooth', vol: 0.12 }); souffle(900, 0.25, 0.5); },
     boss: () => { ton(300, 150, 0.5, { type: 'sawtooth', vol: 0.14 }); souffle(700, 0.5, 0.5); },
     ombre: () => ton(170, 70, 0.9, { type: 'triangle', vol: 0.26 }),
     dissipe: () => melodie([523, 784, 1175], 0.07, { vol: 0.14 }),
-    plumeNoire: () => souffle(1300, 0.16, 0.35),
+    plumeNoire: () => { const k = 0.9 + Math.random() * 0.2; feutre([420 * k, 1050 * k, 300 * k], 0.34, 0.42, { q: 1.1 }); ton(300 * k, 165 * k, 0.26, { vol: 0.07 }); }, // elle fend l'air en tombant
     frein: () => souffle(420, 0.2, 0.7),
     choc: () => { ton(110, 38, 0.4, { vol: 0.42 }); souffle(300, 0.3, 0.9); },
     bouclier: () => ton(240, 230, 0.25, { type: 'square', vol: 0.08 }),
@@ -118,23 +130,24 @@
   const JOUR = [130.8, 146.8, 164.8, 196, 220, 261.6, 293.7, 329.6, 392, 440, 523.3];
   const COMBAT = [73.4, 87.3, 98, 110, 116.5, 146.8, 174.6, 196, 220, 233, 293.7];
   const OCEAN = [87.3, 110, 130.8, 164.8, 196, 220, 246.9, 261.6, 329.6, 392, 493.9];
-  function jouerMusique(vole, combat, ocean) {
+  // `menu` : la même musique que dans les niveaux, plus lente, avec moins de notes et qui durent davantage
+  function jouerMusique(vole, combat, ocean, menu) {
     if (!ctx || coupe || ctx.state !== 'running') return;
     if (prochaine < ctx.currentTime - 0.5) prochaine = ctx.currentTime + 0.05;
     while (prochaine < ctx.currentTime + 0.15) {
       const g = combat ? COMBAT : vole ? JOUR : ocean ? OCEAN : NUIT;
       if (combat && pas % 2 === 0) ton(g[[0, 0, 3, 1][(pas >> 3) % 4]], g[0], 0.16, { vol: 0.5, type: 'triangle', quand: prochaine, vers: musique });
-      if (pas % 8 === 0) ton(g[[0, 3, 1, 4][(pas / 8) % 4]], g[[0, 3, 1, 4][(pas / 8) % 4]], 3, { vol: 0.4, type: 'triangle', quand: prochaine, vers: musique });
-      if (pas % 2 === 0 ? Math.random() < 0.8 : Math.random() < (vole ? 0.55 : 0.2)) {
+      if (pas % 8 === 0) ton(g[[0, 3, 1, 4][(pas / 8) % 4]], g[[0, 3, 1, 4][(pas / 8) % 4]], menu ? 4 : 3, { vol: 0.4, type: 'triangle', quand: prochaine, vers: musique });
+      if (pas % 2 === 0 ? Math.random() < (menu ? 0.6 : 0.8) : Math.random() < (vole ? 0.55 : menu ? 0.06 : 0.2)) {
         note = Math.max(3, Math.min(10, note + Math.round(Math.random() * 4 - 2)));
-        ton(g[note] * 2, g[note] * 2, 0.9, { vol: 0.22, quand: prochaine, vers: musique });
+        ton(g[note] * 2, g[note] * 2, menu ? 1.5 : 0.9, { vol: menu ? 0.18 : 0.22, quand: prochaine, vers: musique });
       }
-      pas++; prochaine += combat ? 0.17 : vole ? 0.21 : ocean ? 0.37 : 0.31;
+      pas++; prochaine += combat ? 0.17 : vole ? 0.21 : ocean ? 0.37 : menu ? 0.42 : 0.31;
     }
   }
   globalThis.SON = {
     demarrer, jouerMusique,
-    jouer: (n) => { if (ctx && !coupe && sons[n]) sons[n](); },
+    jouer: (n, d) => { if (ctx && !coupe && sons[n]) sons[n](d); },
     essai: (f) => { if (ctx) f(ctx, maitre, bruit); }, // sons propres aux pages d'essai
     get coupe() { return coupe; },
     basculer() {

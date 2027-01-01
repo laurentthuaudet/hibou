@@ -50,18 +50,23 @@
   function nouvelle(n = numero) {
     numero = n; N = M.charger(NIVEAUX[n]); DV.fermer(); EP.fermer(); document.body.classList.remove('duel');
     if (N.poursuite) { J.charger(N); JV.charger(); e = J.creer(); } else { globalThis.DESSIN.charger(); e = M.creer(); }
-    document.body.classList.toggle('poursuite', !!N.poursuite);
+    document.body.classList.toggle('poursuite', !!N.poursuite); document.body.classList.remove('accueil');
     vue = { ouvert: 0, marche: 0, ecrase: 0, champignon: 0, salut: 0, secousse: 0, particules: [], cloche: 0, eclaircie: 0, eclat: 0, foudre: [], rafales: [], lune: N.baleine && { x: N.baleine.lune.x * T, y: -N.baleine.lune.h * T }, mirette: N.mirette && { x: N.mirette.x * T, y: -N.mirette.h * T, vx: 0, dir: -1, auSol: true } };
     if (N.compagne) vue.mirette = { x: e.x - 62, y: e.y, vx: 0, dir: 1, auSol: true };
     document.title = N.nom;
-    regard = null;
+    regard = null; coeursVus = -1;
     cam = { x: e.x - L * 0.42, y: e.y - hautVue() * 0.62 };
     hud(); majTactile();
   }
 
   // ---------- Interface ----------
+  // Les cœurs suivent l'état du jeu à chaque image : aucun événement à attendre
+  let coeursVus = -1;
+  function majCoeurs() {
+    const n = temps < vue.evanoui ? 0 : e.coeurs; if (n === coeursVus) return; // évanoui : tous vides un instant, puis ils reviennent
+    $('coeurs').innerHTML = Array.from({ length: M.P.coeurs }, (_, i) => `<i class="${i < n ? '' : i < coeursVus ? 'vide perdu' : 'vide'}"></i>`).join(''); coeursVus = n;
+  }
   function hud() {
-    $('coeurs').innerHTML = Array.from({ length: M.P.coeurs }, (_, i) => `<i class="${i < e.coeurs ? '' : 'vide'}"></i>`).join('');
     $('nb-lucioles').textContent = `${e.nbLucioles} / ${N.lucioles.length}`;
     $('nb-plumes').textContent = `${e.plumes.filter(Boolean).length} / ${N.plumes.length}`;
   }
@@ -92,6 +97,8 @@
   // Dialogue pendant lequel la caméra reste sur quelqu'un (fermer une carte remet `regard` à zéro)
   const regarder = ([p, ...r], qui, fin) => { carte({ ...p, puis: r.length ? () => regarder(r, qui, fin) : fin }); regard = qui; };
 
+  // À l'accueil et dans les listes de niveaux, il ne reste du bandeau que le bouton du son
+  function accueil() { $('hud').hidden = false; document.body.classList.add('accueil'); document.title = NOM; }
   function titre() {
     if (NIVEAUX[0].essai) { commencer(0); return; } // zone d'essai : pas d'accueil
     const toutFini = acquis(NIVEAUX.length - 1).fini, complet = NIVEAUX.every((_, n) => acquis(n).fini), // histoire terminée ; tous les niveaux faits
@@ -101,7 +108,7 @@
     const prochain = apres < NIVEAUX.length ? apres : Math.max(0, NIVEAUX.findIndex((_, n) => !acquis(n).fini));
     // Titre, résumé et décor du volume où on en est
     const decor = toutFini ? VOLUMES.at(-1).niveaux[0] : prochain, iv = VOLUMES.findIndex((v) => v.niveaux.includes(decor)), v = VOLUMES[iv];
-    nouvelle(decor); $('hud').hidden = true; document.title = NOM;
+    nouvelle(decor); accueil();
     carte({
       classe: 'titre', titre: NOM,
       html: `<p class="sous-titre">${toutFini ? 'Tout le monde est rentré' : `Vol ${iv + 1} : ${v.nom}`}</p><p>${toutFini ? 'Maître Grand-Duc est à l’école, la lune est dans le ciel, Mirette est à la maison et le capitaine a retrouvé son nez. Il reste peut-être des plumes dorées à dénicher…' : v.resume}</p>
@@ -114,7 +121,7 @@
   // Les niveaux d'un volume, avec ce qu'on y a déjà trouvé
   function volume(i) {
     const v = VOLUMES[i];
-    nouvelle(v.niveaux[0]); $('hud').hidden = true; document.title = NOM;
+    nouvelle(v.niveaux[0]); accueil();
     carte({
       classe: 'titre volume', titre: `Vol ${i + 1}`, html: `<p class="sous-titre">${v.nom}</p><p>${v.resume}</p>`, bouton: 'Retour', puis: titre,
       choix: v.niveaux.map((n) => {
@@ -161,7 +168,7 @@
   }
   const bulles = (x, y, n) => eclat(x, y, n, { couleur: '#d8f6ff', r: 4, v: 60, g: -160, duree: 0.8 });
   function dire(nom, d = {}) {
-    S.jouer(nom);
+    S.jouer(nom, d);
     switch (nom) {
       case 'saut': vue.ecrase = -0.2; break;
       case 'battement': vue.ecrase = -0.15; eclat(e.x, e.y - 10, 4, { couleur: '#f0dcb4', plume: true, r: 5, v: 90, g: 120 }); break;
@@ -178,13 +185,13 @@
       case 'pose': vue.ecrase = Math.min(0.28, d.force / 2200); eclat(e.x, e.y, 4, { couleur: '#cfd8c0', r: 3.5, v: 60, g: -10, duree: 0.4 }); break;
       case 'luciole': eclat(d.x, d.y, 4, { lumiere: true, r: 4, v: 70, g: 0, duree: 0.45 }); hud(); break;
       case 'plume': eclat(d.x, d.y, 16, { lumiere: true, r: 6, v: 170, g: 60, duree: 0.9 }); hud(); retenir(false); break;
-      case 'lanterne': eclat(d.x, d.y, 12, { lumiere: true, r: 5, v: 110, g: -40, duree: 0.8 }); hud(); if (M.trappes.some((s) => s.lanterne === e.lanterne)) { vue.secousse = 0.15; message('Une trappe se referme : plus de risque de retomber !', 3.5); } break;
+      case 'lanterne': eclat(d.x, d.y, 12, { lumiere: true, r: 5, v: 110, g: -40, duree: 0.8 }); hud(); if (M.trappes.some((s) => s.lanterne === e.lanterne)) { vue.secousse = 0.15; message('Une trappe se referme : plus de risque de retomber !', 3.5, true); } break;
       case 'ecrase': eclat(d.x, d.y - 10, 9, { couleur: d.type === 'scarabee' ? '#3aa5a0' : d.type === 'crabe' ? '#e8654a' : '#544a63', r: 4.5, v: 170 }); break;
       case 'champignon': vue.champignon = 0.5; vue.ecrase = -0.3; break;
       case 'casse': { const b = M.fragiles[d.i]; eclat(b.x + b.w / 2, b.y + 8, 9, { couleur: '#a3917a', r: 4, v: 120, g: 500 }); break; }
       case 'blesse': vue.secousse = 0.3; eclat(e.x, e.y - 20, 8, { couleur: '#8f6440', plume: true, r: 6, v: 150, g: 100, duree: 0.9 }); hud(); break;
       case 'chute': vue.secousse = 0.2; hud(); break;
-      case 'evanoui': hud(); break;
+      case 'evanoui': vue.evanoui = temps + 0.7; break;
       case 'lecon': eclat(d.x, d.y, 18, { lumiere: true, r: 6, v: 180, g: 0, duree: 1 }); carte(N.textes.lecons[d.lecon]); majTactile(); break;
       case 'pique': vue.ecrase = -0.3; break;
       case 'impact': vue.secousse = 0.12; vue.ecrase = 0.35; eclat(e.x, e.y, 9, { couleur: '#cfc3a8', r: 5, v: 150, g: 200, duree: 0.45 }); break;
@@ -275,6 +282,8 @@
     if (ev.code === 'Space') ev.preventDefault(); // sinon le bouton de la carte se déclenche aussi
     tenu[a] = false;
   });
+  // Le navigateur n'autorise le son qu'après un premier geste : n'importe lequel convient
+  for (const n of ['pointerdown', 'pointerup', 'keydown']) addEventListener(n, () => S.demarrer(), true);
   addEventListener('blur', () => { tenu.gauche = tenu.droite = tenu.saut = tenu.bas = false; pause(); });
   $('carte-ok').addEventListener('click', () => valider());
   $('btn-pause').addEventListener('click', pause);
@@ -351,7 +360,8 @@
     // À l'accueil d'un écran large, on recule dans le mur de gauche : le texte s'y lit mieux que sur le décor
     cam.x = Math.max((accueil && L > 800 ? -18 : N.limites.x0 - 2.4) * T, Math.min(N.limites.x1 * T - L, cam.x));
   }
-  const message = (texte, duree) => { vue.message = typo(texte); vue.messageFin = temps + duree; };
+  // `discret` : un simple commentaire, qui s'efface devant le texte d'un panneau
+  const message = (texte, duree, discret = false) => { vue.message = typo(texte); vue.messageFin = temps + duree; vue.discret = discret; };
   function panneau() {
     const b = e.boss, lutte = !!b && M.combat(e), soin = !!N.baleine && e.phase < 4;
     $('boss').hidden = !DV.actif && (!(lutte || soin) || etat !== 'jeu');
@@ -360,7 +370,7 @@
     if (lutte && $('boss-pv').childElementCount + '/' + $('boss-pv').dataset.pv !== b.total + '/' + b.pv) { $('boss-pv').dataset.pv = b.pv; $('boss-pv').innerHTML = Array.from({ length: b.total }, (_, i) => `<i class="${i < b.pv ? '' : 'vide'}"></i>`).join(''); }
     for (const [i, q] of (etat === 'jeu' && !DV.actif && N.repliques || []).entries()) if (!(vue.dites ||= [])[i] && Math.abs(q.x * T - e.x) < 70 && Math.abs(-q.h * T - e.y) < 90) { vue.dites[i] = true; message(q.texte, 5); }
     const s = etat === 'jeu' && !DV.actif && !EP.actif && N.panneaux.find((q) => Math.abs(q.x * T - e.x) < 95 && Math.abs(-q.h * T - e.y) < 150);
-    const el = $('panneau'), msg = etat === 'jeu' && vue.message && temps < vue.messageFin;
+    const el = $('panneau'), msg = etat === 'jeu' && vue.message && temps < vue.messageFin && !(vue.discret && s);
     if (msg) { if (el.textContent !== vue.message) el.textContent = vue.message; }
     else if (s) {
       const texte = typo(auDoigt ? s.texte.replace('en piqué', 'avec Piqué').replace('Flèches ou Q / D', 'Les flèches').replace('Espace', 'Saut') : s.texte);
@@ -392,10 +402,11 @@
     }
     if (etat === 'jeu') { reste += dt; while (reste >= DT && etat === 'jeu') { reste -= DT; simuler(); } S.jouerMusique(e.vol, !!N.poursuite || M.combat(e), N.ocean); }
     else reste = 0;
-    animer(dt); panneau(); dessiner();
+    if (etat === 'carte' && document.body.classList.contains('accueil')) S.jouerMusique(false, false, false, true);
+    animer(dt); panneau(); majCoeurs(); dessiner();
     requestAnimationFrame(image);
   }
-  majSon(); titre();
+  majSon(); titre(); S.demarrer();
   requestAnimationFrame((ms) => { avant = ms; image(ms); });
 
   // Pour les essais dans la console : JEU.aller(x, h, leçon)

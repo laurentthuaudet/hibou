@@ -9,6 +9,10 @@ canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 #coeurs { display: flex; gap: 5px; }
 #coeurs i { width: 22px; height: 26px; background: #ff7a5c; border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%; box-shadow: inset -3px -4px 0 #0002, 0 1px 4px #0007; }
 #coeurs i.vide { background: #0b1a2699; }
+#coeurs i.perdu { animation: coeur-perdu 0.45s ease-out; }
+@keyframes coeur-perdu { from { background: #fff; transform: scale(1.5); } 40% { background: #ff7a5c; } }
+body.accueil #hud { z-index: 1; }
+body.accueil #coeurs, body.accueil #compteurs, body.accueil #btn-pause { display: none; }
 #compteurs, #boutons { white-space: nowrap; }
 #compteurs { display: flex; gap: 20px; font-variant-numeric: tabular-nums; }
 #compteurs span::before { content: ""; display: inline-block; width: 11px; height: 11px; margin-right: 8px; border-radius: 50%; background: #fff3b0; box-shadow: 0 0 9px 3px var(--or); }
