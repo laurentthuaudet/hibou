@@ -94,10 +94,11 @@
     c.restore();
     roue(64, 30, tour); roue(182, 24, tour); roue(296, 30, tour);
   }
-  function nelson(x, y, leve) { // il n'a pas de nez
+  function nelson(x, y, leve) { // pas de nez : un pansement en croix, comme dans pirates.js
     c.save(); c.translate(x, y); c.fillStyle = '#8f2f38'; c.beginPath(); c.roundRect(-20, -12, 40, 30, 10); c.fill();
     c.strokeStyle = '#8f2f38'; c.lineWidth = 9; c.lineCap = 'round'; c.beginPath(); for (const s of [-1, 1]) { c.moveTo(s * 16, -4); c.lineTo(s * 28, leve ? -32 : 8); } c.stroke();
-    c.fillStyle = '#e9b48f'; ovale(c, 0, -26, 17, 17); c.fillStyle = '#4c3227'; ovale(c, 0, -15, 14, 9); c.fillStyle = '#e9b48f'; ovale(c, 0, -20, 9, 5);
+    c.fillStyle = '#e9b48f'; ovale(c, 0, -26, 17, 17); c.fillStyle = '#4c3227'; ovale(c, 0, -13, 14, 8); c.fillStyle = '#7d2f2a'; ovale(c, 0, -12, 5, 2.4);
+    c.fillStyle = '#f4ead6'; for (const a of [0.6, -0.6]) { c.save(); c.translate(0, -22.5); c.rotate(a); c.fillRect(-7, -2, 14, 4); c.restore(); }
     c.fillStyle = '#fff'; ovale(c, -6, -29, 4, 4.5); ovale(c, 6, -29, 4, 4.5); c.fillStyle = '#1d1a1a'; ovale(c, -6, -27.5, 2, 2.4); ovale(c, 6, -27.5, 2, 2.4);
     c.fillStyle = '#23212e'; c.beginPath(); c.moveTo(-31, -36); c.quadraticCurveTo(0, -66, 31, -36); c.quadraticCurveTo(0, -46, -31, -36); c.fill(); c.fillStyle = '#efe6d2'; ovale(c, 0, -47, 4, 4); c.restore();
   }
